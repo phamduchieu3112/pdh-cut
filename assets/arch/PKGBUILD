@@ -1,0 +1,29 @@
+# Maintainer: noxygalaxy <noxycraftyt@gmail.com>
+pkgname=pdh-cut
+pkgver=${PDH_CUT_VERSION:?PDH_CUT_VERSION must be set}
+pkgrel=1
+pkgdesc="Free and open source video editor"
+arch=('x86_64' 'aarch64')
+url="https://phamduchieu.site"
+license=('AGPL-3.0-or-later')
+depends=('glibc' 'gtk3' 'fontconfig' 'freetype2' 'libxkbcommon' 'mesa' 'alsa-lib')
+options=('!strip' '!debug')
+source=()
+
+stage=${PDH_CUT_STAGE:?PDH_CUT_STAGE must point at the staged folder}
+
+package() {
+  install -Dm755 "$stage/pdh-cut" "$pkgdir/opt/pdh-cut/pdh-cut"
+  install -d "$pkgdir/opt/pdh-cut/lib"
+  cp -a "$stage"/lib/. "$pkgdir/opt/pdh-cut/lib/"
+
+  install -d "$pkgdir/usr/bin"
+  printf '#!/bin/sh\nexec /opt/pdh-cut/pdh-cut "$@"\n' > "$pkgdir/usr/bin/pdh-cut"
+  chmod 755 "$pkgdir/usr/bin/pdh-cut"
+  install -Dm644 "$stage/pdh-cut.desktop" "$pkgdir/usr/share/applications/pdh-cut.desktop"
+  sed -i 's|^Exec=pdh-cut|Exec=/opt/pdh-cut/pdh-cut %U|' "$pkgdir/usr/share/applications/pdh-cut.desktop"
+  install -Dm644 "$stage/pdh-cut.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/pdh-cut.png"
+
+  install -Dm644 "$stage/LICENSE" "$pkgdir/usr/share/licenses/pdh-cut/LICENSE"
+  install -Dm644 "$stage/THIRD_PARTY_NOTICES.md" "$pkgdir/usr/share/licenses/pdh-cut/THIRD_PARTY_NOTICES.md"
+}
