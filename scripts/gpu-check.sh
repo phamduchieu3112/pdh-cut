@@ -10,9 +10,9 @@
 #   scripts/gpu-check.sh [clip]
 #
 # It runs, in order, and stops at nothing - every check is reported:
-#   1. the compositor's tests, GPU required (concat-render);
+#   1. the compositor's tests, GPU required (pdh-cut-render);
 #   2. every built-in effect drawn at 4K within its budget, the timings shown;
-#   3. the worker runtime: crash, hang, fail and cancel (concat-worker);
+#   3. the worker runtime: crash, hang, fail and cancel (pdh-cut-worker);
 #   4. an export from the app's own Export sheet (--smoke-export);
 #   5. the same export with the first worker made to crash, which must
 #      finish on the CPU in a second worker while the editor stays up.
@@ -68,14 +68,14 @@ step() {
 }
 
 cd "$repo/src"
-step "compositor tests" env CONCAT_REQUIRE_GPU=1 cargo test -p concat-render --lib
-step "effects within budget" env CONCAT_REQUIRE_GPU=1 cargo test -p concat-render --lib \
+step "compositor tests" env PDH_CUT_REQUIRE_GPU=1 cargo test -p pdh-cut-render --lib
+step "effects within budget" env PDH_CUT_REQUIRE_GPU=1 cargo test -p pdh-cut-render --lib \
   every_shader_package_draws_a_4k_frame_within_its_budget -- --nocapture
-step "worker runtime" cargo test -p concat-worker
-step "app build" cargo build --profile quick --bin concat
-step "export" cargo run --profile quick --bin concat -- --smoke-export "$clip"
-step "export, first worker crashes" env CONCAT_TEST_EXPORT_WORKER_ABORT=1 \
-  cargo run --profile quick --bin concat -- --smoke-export "$clip"
+step "worker runtime" cargo test -p pdh-cut-worker
+step "app build" cargo build --profile quick --bin pdh-cut
+step "export" cargo run --profile quick --bin pdh-cut -- --smoke-export "$clip"
+step "export, first worker crashes" env PDH_CUT_TEST_EXPORT_WORKER_ABORT=1 \
+  cargo run --profile quick --bin pdh-cut -- --smoke-export "$clip"
 
 echo
 echo "gpu-check on $(command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=name,driver_version --format=csv,noheader || echo "this machine's GPU")"

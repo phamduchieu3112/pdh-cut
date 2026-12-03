@@ -1,6 +1,6 @@
 # Maintainer: noxygalaxy <noxycraftyt@gmail.com>
 pkgname=pdh-cut
-pkgver=${CONCAT_VERSION:?CONCAT_VERSION must be set}
+pkgver=${PDH_CUT_VERSION:?PDH_CUT_VERSION must be set}
 pkgrel=1
 pkgdesc="Free and open source video editor"
 arch=('x86_64' 'aarch64')
@@ -10,7 +10,7 @@ depends=('glibc' 'gtk3' 'fontconfig' 'freetype2' 'libxkbcommon' 'mesa' 'alsa-lib
 options=('!strip' '!debug')
 source=()
 
-stage=${CONCAT_STAGE:?CONCAT_STAGE must point at the staged folder}
+stage=${PDH_CUT_STAGE:?PDH_CUT_STAGE must point at the staged folder}
 
 package() {
   install -Dm755 "$stage/pdh-cut" "$pkgdir/opt/pdh-cut/pdh-cut"

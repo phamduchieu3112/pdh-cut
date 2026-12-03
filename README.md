@@ -89,13 +89,13 @@ Then:
 
 ```sh
 cd src
-cargo run -p concat          # the editor window
+cargo run -p pdh-cut          # the editor window
 ```
 
 Other useful commands:
 
 ```sh
-cargo build --profile app -p concat   # the shipping binary (fat LTO, stripped)
+cargo build --profile app -p pdh-cut   # the shipping binary (fat LTO, stripped)
 cargo test                            # run the test suite
 cargo fmt --check && cargo clippy --all-targets -- -D warnings   # what CI checks
 ```

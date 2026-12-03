@@ -4,7 +4,7 @@ Use `scripts/make-preview.py` to make a dark-theme PDH Cut preview from a fresh 
 
 ## Steps
 
-1. **Run the app** — `cd src && cargo run --release -p concat`. Stage something
+1. **Run the app** — `cd src && cargo run --release -p pdh-cut`. Stage something
    presentable: clips in the media bin, a few tracks on the timeline, the
    playhead somewhere interesting. Avoid personal file names in the media
    panel. Make the window wide (the composite assumes a landscape window).

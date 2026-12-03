@@ -83,7 +83,7 @@ PDH Cut đang ở giai đoạn **beta**: nó hoạt động, và vẫn còn vài
 
 ## Ghi công và giấy phép
 
-PDH Cut do Pham Duc Hieu duy trì (<https://github.com/phamduchieu3112/pdh-cut>), dựa trên Concat của Jareer Abdullah và được cấp phép theo AGPL-3.0-or-later.
+PDH Cut do Pham Duc Hieu duy trì (<https://github.com/phamduchieu3112/pdh-cut>), dựa trên PDH Cut của Jareer Abdullah và được cấp phép theo AGPL-3.0-or-later.
 
 [AGPL-3.0-or-later](../LICENSE) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
 

@@ -12,7 +12,7 @@
     { "method": "edit.apply", "path": "$project", "command": { "op": "addTrack" }, "as": "top" },
     { "method": "edit.apply", "path": "$project", "command": { "op": "addClip", "mediaId": "$b", "trackId": "$top", "start": 0, "ripple": false }, "as": "clipB" },
     { "method": "edit.apply", "path": "$project", "command": { "op": "setClipTransform", "clipId": "$clipB", "scale": 0.5, "offsetX": 0.25, "offsetY": 0.25 } },
-    { "method": "edit.apply", "path": "$project", "command": { "op": "updateClip", "clipId": "$clipB", "patch": { "videoEffects": [{ "id": "concat.vignette", "params": { "strength": 100 }, "enabled": true }] } } },
+    { "method": "edit.apply", "path": "$project", "command": { "op": "updateClip", "clipId": "$clipB", "patch": { "videoEffects": [{ "id": "pdh-cut.vignette", "params": { "strength": 100 }, "enabled": true }] } } },
     { "step": "closeAndReopen" }
   ],
   "expect": {

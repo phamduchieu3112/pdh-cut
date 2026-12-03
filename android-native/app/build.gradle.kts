@@ -11,14 +11,14 @@ plugins {
 val hasEngineBindings = file("src/main/java/uniffi").isDirectory
 
 // The version is the workspace's (src/Cargo.toml), as every other build of
-// Concat reads it. The version code continues the one the Slint app's
+// PDH Cut reads it. The version code continues the one the Slint app's
 // packager gave every release (1 << 24, then major, minor and patch a byte
 // each: 0.2.12 is 16777740), so this app installs over it as an update.
-val concatVersion: String = Regex("""(?m)^version\s*=\s*"([^"]+)"""")
+val pdhCutVersion: String = Regex("""(?m)^version\s*=\s*"([^"]+)"""")
     .find(rootProject.file("../src/Cargo.toml").readText())
     ?.groupValues?.get(1)
     ?: throw GradleException("no version in src/Cargo.toml")
-val concatVersionCode: Int = concatVersion.substringBefore('-').split('.').map { it.toInt() }
+val pdhCutVersionCode: Int = pdhCutVersion.substringBefore('-').split('.').map { it.toInt() }
     .let { (major, minor, patch) -> (1 shl 24) + (major shl 16) + (minor shl 8) + patch }
 
 // The ABIs to package: the phones' arm64 unless told otherwise
@@ -26,7 +26,7 @@ val concatVersionCode: Int = concatVersion.substringBefore('-').split('.').map {
 val abis: List<String> = (findProperty("abis") as String? ?: "arm64-v8a").split(',').map { it.trim() }
 
 android {
-    namespace = "app.concat.editor"
+    namespace = "app.pdhcut.editor"
     compileSdk = 35
     // The NDK the engine is built with; AGP strips the .so's symbols with it.
     ndkVersion = "28.2.13676358"
@@ -36,8 +36,8 @@ android {
         applicationId = "app.concat.editor"
         minSdk = 26
         targetSdk = 35
-        versionCode = concatVersionCode
-        versionName = concatVersion
+        versionCode = pdhCutVersionCode
+        versionName = pdhCutVersion
         ndk { abiFilters += abis }
         buildConfigField("boolean", "ENGINE_BINDINGS", hasEngineBindings.toString())
         // CI's emulator build only (-Psmoke=true): exports a pushed clip on
@@ -93,14 +93,14 @@ dependencies {
 }
 
 // The app's words: the same locale files the desktop reads
-// (src/crates/concat/locales), turned into Android string resources at
+// (src/crates/pdh-cut/locales), turned into Android string resources at
 // build time, so both apps speak the same 27 languages from one set of
 // translations. A key `area.name` is R.string.area_name; `{0}` is the first
 // argument of getString/stringResource. Only the keys the Kotlin asks for
 // are written. Android then does the rest: the phone's language picks the
 // file, right-to-left languages lay out mirrored, and Android 13+ lists the
 // languages in the system's per-app language setting (locales_config.xml).
-abstract class ConcatLocales : DefaultTask() {
+abstract class PdhCutLocales : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val locales: DirectoryProperty
@@ -153,7 +153,7 @@ abstract class ConcatLocales : DefaultTask() {
         val missing = wanted.filter { english[it] !is String }
         if (missing.isNotEmpty()) {
             throw GradleException(
-                "no English for ${missing.joinToString()}: add it to src/crates/concat/locales/en.json " +
+                "no English for ${missing.joinToString()}: add it to src/crates/pdh-cut/locales/en.json " +
                     "and run scripts/locales.py"
             )
         }
@@ -167,7 +167,7 @@ abstract class ConcatLocales : DefaultTask() {
             @Suppress("UNCHECKED_CAST")
             val name = ((data["_"] as? Map<String, Any>)?.get("name") as? String) ?: code
             languages += code to name
-            val body = StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Made from src/crates/concat/locales/$code.json by the concatLocales task: edit that file. -->\n<resources>\n")
+            val body = StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Made from src/crates/pdh-cut/locales/$code.json by the pdhCutLocales task: edit that file. -->\n<resources>\n")
             for (key in wanted) {
                 val value = data[key] as? String ?: continue
                 val formatted = Regex("""\{\d+\}""").containsMatchIn(english[key] as String)
@@ -180,9 +180,9 @@ abstract class ConcatLocales : DefaultTask() {
         // The languages, as the picker in Settings lists them: each in its
         // own words, English first.
         val ordered = languages.sortedBy { if (it.first == "en") "" else it.first }
-        val list = StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <string-array name=\"concat_language_tags\" translatable=\"false\">\n")
+        val list = StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <string-array name=\"pdh_cut_language_tags\" translatable=\"false\">\n")
         ordered.forEach { list.append("        <item>${it.first}</item>\n") }
-        list.append("    </string-array>\n    <string-array name=\"concat_language_names\" translatable=\"false\">\n")
+        list.append("    </string-array>\n    <string-array name=\"pdh_cut_language_names\" translatable=\"false\">\n")
         ordered.forEach { list.append("        <item>${xml(it.second, false)}</item>\n") }
         list.append("    </string-array>\n</resources>\n")
         out.resolve("values").resolve("languages.xml").writeText(list.toString())
@@ -193,15 +193,15 @@ abstract class ConcatLocales : DefaultTask() {
     }
 }
 
-val concatLocales = tasks.register<ConcatLocales>("concatLocales") {
-    locales.set(rootProject.layout.projectDirectory.dir("../src/crates/concat/locales"))
+val pdhCutLocales = tasks.register<PdhCutLocales>("pdhCutLocales") {
+    locales.set(rootProject.layout.projectDirectory.dir("../src/crates/pdh-cut/locales"))
     kotlin.from(layout.projectDirectory.dir("src/main/java"), layout.projectDirectory.dir("src/native/java"))
-    outputDir.set(layout.buildDirectory.dir("generated/concatLocales/res"))
+    outputDir.set(layout.buildDirectory.dir("generated/pdhCutLocales/res"))
 }
 
 androidComponents {
     onVariants { variant ->
-        variant.sources.res?.addGeneratedSourceDirectory(concatLocales, ConcatLocales::outputDir)
+        variant.sources.res?.addGeneratedSourceDirectory(pdhCutLocales, PdhCutLocales::outputDir)
     }
 }
 

@@ -1151,349 +1151,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "concat"
-version = "0.2.13"
-dependencies = [
- "concat-api",
- "concat-core",
- "concat-doc",
- "concat-effects",
- "concat-export",
- "concat-host",
- "concat-log",
- "concat-mcp",
- "concat-media",
- "concat-render",
- "concat-server",
- "concat-speech",
- "concat-text",
- "concat-vision",
- "concat-worker",
- "dirs",
- "image",
- "libc",
- "log",
- "opener",
- "pollster",
- "rfd",
- "serde",
- "serde_json",
- "slint",
- "slint-build",
- "toml",
- "wayland-backend",
- "wayland-client",
- "wgpu",
- "winresource",
-]
-
-[[package]]
-name = "concat-api"
-version = "0.2.13"
-dependencies = [
- "base64 0.22.1",
- "concat-core",
- "concat-doc",
- "concat-effects",
- "concat-export",
- "concat-host",
- "concat-speech",
- "png 0.17.16",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "concat-cli"
-version = "0.2.13"
-dependencies = [
- "clap",
- "concat-api",
- "concat-core",
- "concat-effects",
- "concat-host",
- "concat-media",
- "concat-render",
- "concat-server",
- "concat-worker",
- "log",
- "png 0.17.16",
- "serde_json",
-]
-
-[[package]]
-name = "concat-core"
-version = "0.2.13"
-
-[[package]]
-name = "concat-corpus"
-version = "0.2.13"
-dependencies = [
- "base64 0.22.1",
- "concat-api",
- "concat-core",
- "concat-host",
- "concat-media",
- "log",
- "nv-flip",
- "png 0.17.16",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "concat-doc"
-version = "0.2.13"
-dependencies = [
- "proptest",
- "proptest-state-machine",
- "rustix 1.1.4",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "concat-effects"
-version = "0.2.13"
-dependencies = [
- "concat-core",
- "naga",
- "proptest",
- "serde",
- "thiserror 2.0.20",
- "toml",
-]
-
-[[package]]
-name = "concat-export"
-version = "0.2.13"
-dependencies = [
- "concat-core",
- "concat-doc",
- "concat-effects",
- "concat-log",
- "concat-media",
- "concat-render",
- "concat-vision",
- "log",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "concat-host"
-version = "0.2.13"
-dependencies = [
- "concat-core",
- "concat-doc",
- "concat-effects",
- "concat-export",
- "concat-import",
- "concat-log",
- "concat-media",
- "concat-render",
- "concat-sched",
- "concat-text",
- "concat-vision",
- "concat-worker",
- "cpal",
- "libc",
- "log",
- "memmap2",
- "png 0.17.16",
- "rustls",
- "rustls-native-certs",
- "schemars",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "toml",
- "ureq 2.12.1",
- "webpki-roots 0.26.11",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "concat-import"
-version = "0.2.13"
-dependencies = [
- "concat-doc",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "concat-infer"
-version = "0.2.13"
-dependencies = [
- "concat-vision",
- "log",
- "ort",
-]
-
-[[package]]
-name = "concat-log"
-version = "0.2.13"
-dependencies = [
- "log",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "concat-mcp"
-version = "0.2.13"
-dependencies = [
- "concat-api",
- "concat-doc",
- "concat-server",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "concat-media"
-version = "0.2.13"
-dependencies = [
- "concat-core",
- "concat-stretch",
- "ffmpeg-the-third",
- "libc",
- "log",
- "ndk",
- "resvg 0.48.1",
- "thiserror 2.0.20",
-]
-
-[[package]]
-name = "concat-mobile"
-version = "0.2.13"
-dependencies = [
- "android_logger",
- "concat-api",
- "concat-core",
- "concat-doc",
- "concat-export",
- "concat-host",
- "concat-media",
- "concat-speech",
- "jni-sys 0.3.1",
- "log",
- "ndk",
- "ndk-context",
- "ndk-sys",
- "pollster",
- "raw-window-handle",
- "serde_json",
- "thiserror 2.0.20",
- "uniffi",
- "wgpu",
-]
-
-[[package]]
-name = "concat-render"
-version = "0.2.13"
-dependencies = [
- "ash",
- "concat-core",
- "concat-effects",
- "concat-log",
- "concat-vision",
- "half",
- "log",
- "objc2-metal 0.3.2",
- "pollster",
- "wgpu",
- "windows",
-]
-
-[[package]]
-name = "concat-sched"
-version = "0.2.13"
-dependencies = [
- "log",
-]
-
-[[package]]
-name = "concat-server"
-version = "0.2.13"
-dependencies = [
- "concat-api",
- "getrandom 0.3.4",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "concat-speech"
-version = "0.2.13"
-dependencies = [
- "concat-core",
- "concat-host",
- "concat-infer",
- "concat-log",
- "concat-media",
- "concat-vision",
- "concat-worker",
- "log",
- "ort",
- "realfft",
- "serde",
- "serde_json",
- "tokenizers",
- "ureq 2.12.1",
- "whisper-rs",
-]
-
-[[package]]
-name = "concat-stretch"
-version = "0.2.13"
-dependencies = [
- "cc",
-]
-
-[[package]]
-name = "concat-text"
-version = "0.2.13"
-dependencies = [
- "fontdb 0.23.0",
- "memmap2",
- "png 0.18.1",
- "rustybuzz",
- "tiny-skia 0.12.0",
- "ttf-parser",
- "unicode-bidi",
- "unicode-linebreak",
- "unicode-script",
-]
-
-[[package]]
-name = "concat-vision"
-version = "0.2.13"
-dependencies = [
- "concat-core",
- "concat-doc",
- "log",
- "ort",
- "png 0.17.16",
-]
-
-[[package]]
-name = "concat-worker"
-version = "0.2.13"
-dependencies = [
- "concat-core",
- "log",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "concurrent-queue"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4760,6 +4417,349 @@ name = "pastey"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
+
+[[package]]
+name = "pdh-cut"
+version = "0.2.13"
+dependencies = [
+ "dirs",
+ "image",
+ "libc",
+ "log",
+ "opener",
+ "pdh-cut-api",
+ "pdh-cut-core",
+ "pdh-cut-doc",
+ "pdh-cut-effects",
+ "pdh-cut-export",
+ "pdh-cut-host",
+ "pdh-cut-log",
+ "pdh-cut-mcp",
+ "pdh-cut-media",
+ "pdh-cut-render",
+ "pdh-cut-server",
+ "pdh-cut-speech",
+ "pdh-cut-text",
+ "pdh-cut-vision",
+ "pdh-cut-worker",
+ "pollster",
+ "rfd",
+ "serde",
+ "serde_json",
+ "slint",
+ "slint-build",
+ "toml",
+ "wayland-backend",
+ "wayland-client",
+ "wgpu",
+ "winresource",
+]
+
+[[package]]
+name = "pdh-cut-api"
+version = "0.2.13"
+dependencies = [
+ "base64 0.22.1",
+ "pdh-cut-core",
+ "pdh-cut-doc",
+ "pdh-cut-effects",
+ "pdh-cut-export",
+ "pdh-cut-host",
+ "pdh-cut-speech",
+ "png 0.17.16",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "pdh-cut-cli"
+version = "0.2.13"
+dependencies = [
+ "clap",
+ "log",
+ "pdh-cut-api",
+ "pdh-cut-core",
+ "pdh-cut-effects",
+ "pdh-cut-host",
+ "pdh-cut-media",
+ "pdh-cut-render",
+ "pdh-cut-server",
+ "pdh-cut-worker",
+ "png 0.17.16",
+ "serde_json",
+]
+
+[[package]]
+name = "pdh-cut-core"
+version = "0.2.13"
+
+[[package]]
+name = "pdh-cut-corpus"
+version = "0.2.13"
+dependencies = [
+ "base64 0.22.1",
+ "log",
+ "nv-flip",
+ "pdh-cut-api",
+ "pdh-cut-core",
+ "pdh-cut-host",
+ "pdh-cut-media",
+ "png 0.17.16",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "pdh-cut-doc"
+version = "0.2.13"
+dependencies = [
+ "proptest",
+ "proptest-state-machine",
+ "rustix 1.1.4",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "pdh-cut-effects"
+version = "0.2.13"
+dependencies = [
+ "naga",
+ "pdh-cut-core",
+ "proptest",
+ "serde",
+ "thiserror 2.0.20",
+ "toml",
+]
+
+[[package]]
+name = "pdh-cut-export"
+version = "0.2.13"
+dependencies = [
+ "log",
+ "pdh-cut-core",
+ "pdh-cut-doc",
+ "pdh-cut-effects",
+ "pdh-cut-log",
+ "pdh-cut-media",
+ "pdh-cut-render",
+ "pdh-cut-vision",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "pdh-cut-host"
+version = "0.2.13"
+dependencies = [
+ "cpal",
+ "libc",
+ "log",
+ "memmap2",
+ "pdh-cut-core",
+ "pdh-cut-doc",
+ "pdh-cut-effects",
+ "pdh-cut-export",
+ "pdh-cut-import",
+ "pdh-cut-log",
+ "pdh-cut-media",
+ "pdh-cut-render",
+ "pdh-cut-sched",
+ "pdh-cut-text",
+ "pdh-cut-vision",
+ "pdh-cut-worker",
+ "png 0.17.16",
+ "rustls",
+ "rustls-native-certs",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "toml",
+ "ureq 2.12.1",
+ "webpki-roots 0.26.11",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "pdh-cut-import"
+version = "0.2.13"
+dependencies = [
+ "pdh-cut-doc",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "pdh-cut-infer"
+version = "0.2.13"
+dependencies = [
+ "log",
+ "ort",
+ "pdh-cut-vision",
+]
+
+[[package]]
+name = "pdh-cut-log"
+version = "0.2.13"
+dependencies = [
+ "log",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "pdh-cut-mcp"
+version = "0.2.13"
+dependencies = [
+ "pdh-cut-api",
+ "pdh-cut-doc",
+ "pdh-cut-server",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "pdh-cut-media"
+version = "0.2.13"
+dependencies = [
+ "ffmpeg-the-third",
+ "libc",
+ "log",
+ "ndk",
+ "pdh-cut-core",
+ "pdh-cut-stretch",
+ "resvg 0.48.1",
+ "thiserror 2.0.20",
+]
+
+[[package]]
+name = "pdh-cut-mobile"
+version = "0.2.13"
+dependencies = [
+ "android_logger",
+ "jni-sys 0.3.1",
+ "log",
+ "ndk",
+ "ndk-context",
+ "ndk-sys",
+ "pdh-cut-api",
+ "pdh-cut-core",
+ "pdh-cut-doc",
+ "pdh-cut-export",
+ "pdh-cut-host",
+ "pdh-cut-media",
+ "pdh-cut-speech",
+ "pollster",
+ "raw-window-handle",
+ "serde_json",
+ "thiserror 2.0.20",
+ "uniffi",
+ "wgpu",
+]
+
+[[package]]
+name = "pdh-cut-render"
+version = "0.2.13"
+dependencies = [
+ "ash",
+ "half",
+ "log",
+ "objc2-metal 0.3.2",
+ "pdh-cut-core",
+ "pdh-cut-effects",
+ "pdh-cut-log",
+ "pdh-cut-vision",
+ "pollster",
+ "wgpu",
+ "windows",
+]
+
+[[package]]
+name = "pdh-cut-sched"
+version = "0.2.13"
+dependencies = [
+ "log",
+]
+
+[[package]]
+name = "pdh-cut-server"
+version = "0.2.13"
+dependencies = [
+ "getrandom 0.3.4",
+ "pdh-cut-api",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "pdh-cut-speech"
+version = "0.2.13"
+dependencies = [
+ "log",
+ "ort",
+ "pdh-cut-core",
+ "pdh-cut-host",
+ "pdh-cut-infer",
+ "pdh-cut-log",
+ "pdh-cut-media",
+ "pdh-cut-vision",
+ "pdh-cut-worker",
+ "realfft",
+ "serde",
+ "serde_json",
+ "tokenizers",
+ "ureq 2.12.1",
+ "whisper-rs",
+]
+
+[[package]]
+name = "pdh-cut-stretch"
+version = "0.2.13"
+dependencies = [
+ "cc",
+]
+
+[[package]]
+name = "pdh-cut-text"
+version = "0.2.13"
+dependencies = [
+ "fontdb 0.23.0",
+ "memmap2",
+ "png 0.18.1",
+ "rustybuzz",
+ "tiny-skia 0.12.0",
+ "ttf-parser",
+ "unicode-bidi",
+ "unicode-linebreak",
+ "unicode-script",
+]
+
+[[package]]
+name = "pdh-cut-vision"
+version = "0.2.13"
+dependencies = [
+ "log",
+ "ort",
+ "pdh-cut-core",
+ "pdh-cut-doc",
+ "png 0.17.16",
+]
+
+[[package]]
+name = "pdh-cut-worker"
+version = "0.2.13"
+dependencies = [
+ "log",
+ "pdh-cut-core",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "pem-rfc7468"

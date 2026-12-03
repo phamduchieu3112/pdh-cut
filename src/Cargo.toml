@@ -9,26 +9,26 @@ rust-version = "1.95"
 license = "AGPL-3.0-or-later"
 
 [workspace.dependencies]
-concat-core = { path = "crates/concat-core" }
-concat-media = { path = "crates/concat-media" }
-concat-stretch = { path = "crates/concat-stretch" }
-concat-render = { path = "crates/concat-render" }
-concat-export = { path = "crates/concat-export" }
-concat-host = { path = "crates/concat-host" }
-concat-api = { path = "crates/concat-api" }
-concat-server = { path = "crates/concat-server" }
-concat-mcp = { path = "crates/concat-mcp" }
-concat-speech = { path = "crates/concat-speech" }
-concat-effects = { path = "crates/concat-effects" }
-concat-text = { path = "crates/concat-text" }
-concat-vision = { path = "crates/concat-vision" }
-concat-infer = { path = "crates/concat-infer" }
-concat-log = { path = "crates/concat-log" }
-concat-sched = { path = "crates/concat-sched" }
-concat-worker = { path = "crates/concat-worker" }
-concat-doc = { path = "crates/concat-doc" }
-concat-import = { path = "crates/concat-import" }
-concat = { path = "crates/concat" }
+pdh-cut-core = { path = "crates/pdh-cut-core" }
+pdh-cut-media = { path = "crates/pdh-cut-media" }
+pdh-cut-stretch = { path = "crates/pdh-cut-stretch" }
+pdh-cut-render = { path = "crates/pdh-cut-render" }
+pdh-cut-export = { path = "crates/pdh-cut-export" }
+pdh-cut-host = { path = "crates/pdh-cut-host" }
+pdh-cut-api = { path = "crates/pdh-cut-api" }
+pdh-cut-server = { path = "crates/pdh-cut-server" }
+pdh-cut-mcp = { path = "crates/pdh-cut-mcp" }
+pdh-cut-speech = { path = "crates/pdh-cut-speech" }
+pdh-cut-effects = { path = "crates/pdh-cut-effects" }
+pdh-cut-text = { path = "crates/pdh-cut-text" }
+pdh-cut-vision = { path = "crates/pdh-cut-vision" }
+pdh-cut-infer = { path = "crates/pdh-cut-infer" }
+pdh-cut-log = { path = "crates/pdh-cut-log" }
+pdh-cut-sched = { path = "crates/pdh-cut-sched" }
+pdh-cut-worker = { path = "crates/pdh-cut-worker" }
+pdh-cut-doc = { path = "crates/pdh-cut-doc" }
+pdh-cut-import = { path = "crates/pdh-cut-import" }
+pdh-cut = { path = "crates/pdh-cut" }
 
 # float_roundtrip: every number a save writes is read back as the same
 # number. Without it the parser is faster and a last digit off for about
@@ -38,12 +38,12 @@ concat = { path = "crates/concat" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"
 clap = { version = "4", features = ["derive", "env"] }
-# JSON Schemas for the API's request types, behind concat-api's `schema`
-# feature: what concat-mcp hands an agent as each tool's input schema,
+# JSON Schemas for the API's request types, behind pdh-cut-api's `schema`
+# feature: what pdh-cut-mcp hands an agent as each tool's input schema,
 # generated from the types so it cannot drift.
 schemars = "1"
 
-# The GPU compositor, behind concat-render's `gpu` feature. A heavy tree, which
+# The GPU compositor, behind pdh-cut-render's `gpu` feature. A heavy tree, which
 # is exactly why it is optional: engine-only work never pays for it. Pinned to
 # the major Slint 1.19 can share a device with, so the window's renderer and
 # the engine's compositor draw on one device and a preview frame never leaves
@@ -57,7 +57,7 @@ pollster = "0.4"
 #
 # ort's default features less the API version, which is not one for every
 # target: the ONNX Runtime an Intel Mac gets is older than the others, and
-# a feature cannot be taken away per target, only added. concat-vision's
+# a feature cannot be taken away per target, only added. pdh-cut-vision's
 # manifest adds it, and says why.
 ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "ndarray", "tracing", "download-binaries", "tls-native", "copy-dylibs"] }
 
@@ -80,11 +80,11 @@ codegen-units = 1
 # and thin LTO still inlines across them. The engine crates, where the
 # frame time is spent, stay one unit each. The app profile's fat LTO
 # merges the units back into one module before optimising.
-[profile.release.package.concat]
+[profile.release.package.pdh-cut]
 codegen-units = 16
 
 # For trying a change in the window: `cargo dev` (an alias for
-# `cargo run --bin concat --profile quick`, see .cargo/config.toml).
+# `cargo run --bin pdh-cut --profile quick`, see .cargo/config.toml).
 # A test build, not a shipping one: every crate at level 1, which is what
 # makes a full rebuild (a new toolchain, a fresh checkout, a bumped
 # dependency) take half the time it took at release's level 3, while
@@ -112,11 +112,11 @@ incremental = true
 # lanes, run the panes, format a waveform - is light enough that nothing
 # on screen tells the difference; if something ever does, the shipping
 # build is `--profile app`.
-[profile.quick.package.concat]
+[profile.quick.package.pdh-cut]
 opt-level = 0
 codegen-units = 256
 
-# The shipping build of the editor window: `cargo build --profile app -p concat`.
+# The shipping build of the editor window: `cargo build --profile app -p pdh-cut`.
 #
 # Every knob here is set for the fastest possible binary, and each one costs
 # build time. It is a separate profile rather than settings on `release`

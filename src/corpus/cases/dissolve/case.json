@@ -10,7 +10,7 @@
     { "method": "media.import", "path": "$project", "file": "$file.b", "as": "b" },
     { "method": "edit.apply", "path": "$project", "command": { "op": "addClipAtFirstFree", "mediaId": "$a", "start": 0 } },
     { "method": "edit.apply", "path": "$project", "command": { "op": "addClipAtFirstFree", "mediaId": "$b", "start": 2 } },
-    { "method": "edit.apply", "path": "$project", "command": { "op": "addTransitionClip", "start": 1.5, "duration": 1, "transitionId": "concat.dissolve", "name": "Dissolve" } },
+    { "method": "edit.apply", "path": "$project", "command": { "op": "addTransitionClip", "start": 1.5, "duration": 1, "transitionId": "pdh-cut.dissolve", "name": "Dissolve" } },
     { "step": "closeAndReopen" }
   ],
   "expect": {

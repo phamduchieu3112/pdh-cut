@@ -33,7 +33,7 @@ Hər şey Rust ilə yazılmış öz mühərriki üzərində, birbaşa kompüteri
 
 **Nə üçün uyğundur:** TikTok, Reels və Shorts, YouTube videoları, dərslər və ekran yazıları, podkastlardan kəsiklər, memlər.
 
-**Avtomatlaşdırma üçün də:** süni intellekt agentləri üçün daxili MCP serveri (`concat --mcp`, [quraşdırma](MCP.md)) və skriptlər üçün JSON-RPC API. Belə ki, onlar da PDH Cut ilə video montaj edə bilər.
+**Avtomatlaşdırma üçün də:** süni intellekt agentləri üçün daxili MCP serveri (`pdh-cut --mcp`, [quraşdırma](MCP.md)) və skriptlər üçün JSON-RPC API. Belə ki, onlar da PDH Cut ilə video montaj edə bilər.
 
 ## Əsas imkanlar
 

@@ -37,14 +37,14 @@ On Windows, write the path with doubled backslashes in JSON: `"C:\\Program Files
 
 ## How it reaches PDH Cut
 
-`pdh-cut --mcp` works one of two ways, and the `concat_version` tool says which (`mcp.mode`):
+`pdh-cut --mcp` works one of two ways, and the `pdh_cut_version` tool says which (`mcp.mode`):
 
 - **Through the window** (`window`). When PDH Cut is open with **Settings > Automation > Scripts and apps** on, the window writes where its server is, and its token, to `automation.json` in PDH Cut's config folder (readable only by you). The MCP server finds it and goes through the window's server. This is the safer way while you are editing: the agent cannot open the project you have on screen and save over it, and exports take turns with yours.
-- **On its own** (`headless`). Otherwise the MCP server runs PDH Cut's engine itself, with no window. Nothing has to be open. Every PDH Cut process locks the project folders it has open (`concat.lock`, let go on close or when the process dies), so a project open in the window is refused here with a note to turn on Automation and use `--mcp window`, and the window refuses a project an agent has open.
+- **On its own** (`headless`). Otherwise the MCP server runs PDH Cut's engine itself, with no window. Nothing has to be open. Every PDH Cut process locks the project folders it has open (`pdh-cut.lock`, let go on close or when the process dies), so a project open in the window is refused here with a note to turn on Automation and use `--mcp window`, and the window refuses a project an agent has open.
 
-Choose explicitly with `--mcp window` (fail rather than run on its own) or `--mcp headless`; the default is `--mcp auto`. To reach a server elsewhere, set `CONCAT_API_ADDRESS` (e.g. `127.0.0.1:7420`) and `CONCAT_API_TOKEN` in the client's `env` for the server.
+Choose explicitly with `--mcp window` (fail rather than run on its own) or `--mcp headless`; the default is `--mcp auto`. To reach a server elsewhere, set `PDH_CUT_API_ADDRESS` (e.g. `127.0.0.1:7420`) and `PDH_CUT_API_TOKEN` in the client's `env` for the server.
 
-Either way the agent writes files - projects, exports, frames - only under your home folder. Set `CONCAT_MCP_ROOTS` (a path list, `:`-separated, `;` on Windows) to allow other folders in headless mode.
+Either way the agent writes files - projects, exports, frames - only under your home folder. Set `PDH_CUT_MCP_ROOTS` (a path list, `:`-separated, `;` on Windows) to allow other folders in headless mode.
 
 The agent edits projects of its own; it does not edit the project open in the window while you watch.
 
@@ -55,7 +55,7 @@ Tools are named for what they do, and their argument schemas are generated from 
 | Area | Tools |
 | --- | --- |
 | Projects | `project_list`, `project_create`, `project_open`, `project_save`, `project_close`, `project_set_video` |
-| Reading | `timeline_read` (compact: lanes, clips in time order, media, ids), `project_get` (everything), `concat_version` |
+| Reading | `timeline_read` (compact: lanes, clips in time order, media, ids), `project_get` (everything), `pdh_cut_version` |
 | Media | `media_probe`, `media_import` |
 | Editing | `clip_add`, `clips_add_sequence`, `clip_trim`, `clips_split`, `clips_move`, `clips_move_to_new_lane`, `clips_remove`, `clip_update`, `clip_transform`, `clip_speed`, `clip_frame`, `track_add`, `timeline_linkage` |
 | Picture | `clip_masks`, `mask_key_set`, `clip_stabilize`, `timeline_background` |

@@ -7,7 +7,7 @@
   "steps": [
     { "method": "media.import", "path": "$project", "file": "$file.a", "as": "a" },
     { "method": "edit.apply", "path": "$project", "command": { "op": "addClipAtFirstFree", "mediaId": "$a", "start": 0 }, "as": "clip" },
-    { "method": "edit.apply", "path": "$project", "command": { "op": "updateClip", "clipId": "$clip", "patch": { "videoEffects": [{ "id": "concat.mono", "params": {}, "enabled": true }] } } },
+    { "method": "edit.apply", "path": "$project", "command": { "op": "updateClip", "clipId": "$clip", "patch": { "videoEffects": [{ "id": "pdh-cut.mono", "params": {}, "enabled": true }] } } },
     { "step": "closeAndReopen" }
   ],
   "expect": {

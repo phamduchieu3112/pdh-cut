@@ -38,7 +38,7 @@ resize() { # resize <size> <dest>
 }
 
 for size in "${SIZES[@]}"; do
-  dest="$OUT/concat_logo_${size}.png"
+  dest="$OUT/pdh-cut-logo-${size}.png"
   resize "$size" "$dest"
   echo "wrote $dest"
 done

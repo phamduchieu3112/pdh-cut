@@ -2,9 +2,9 @@
   # PDH Cut on Nix, Linux only: the people asking for a flake run Linux, and
   # the macOS and Windows builds ship from release.yml.
   #
-  #   nix build            the editor window, ./result/bin/pdh-cut
-  #   nix run              build and launch it
-  #   nix develop          a shell with everything `cargo run -p concat` needs
+  #   nix build path:.     the editor window, ./result/bin/pdh-cut
+  #   nix run path:.       build and launch it
+  #   nix develop path:.   a shell with everything `cargo run -p pdh-cut` needs
   #
   # The build is one Cargo workspace under src/, so cargo dependencies
   # come straight from src/Cargo.lock and there is no vendor hash to keep
@@ -118,7 +118,7 @@
         default = pdh-cut;
         pdh-cut = pkgs.rustPlatform.buildRustPackage {
           pname = "pdh-cut";
-          version = "0.2.13";
+          version = (builtins.fromTOML (builtins.readFile ./src/Cargo.toml)).workspace.package.version;
           src = self;
 
           cargoRoot = "src";
@@ -126,7 +126,7 @@
           cargoLock.lockFile = ./src/Cargo.lock;
           cargoBuildFlags = [
             "-p"
-            "concat"
+            "pdh-cut"
           ];
 
           # The workspace's tests generate their own media through the
@@ -172,9 +172,8 @@
           ];
 
           postInstall = ''
-            mv "$out/bin/concat" "$out/bin/pdh-cut"
             install -Dm644 -t "$out/share/doc/pdh-cut" LICENSE THIRD_PARTY_NOTICES.md
-            install -Dm644 assets/icons/concat_logo_512.png \
+            install -Dm644 assets/icons/pdh-cut-logo-512.png \
               $out/share/icons/hicolor/512x512/apps/pdh-cut.png
           '';
 
@@ -206,7 +205,7 @@
           LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (runtimeLibs pkgs);
 
           shellHook = ''
-            echo "PDH Cut: cd src && cargo run -p concat"
+            echo "PDH Cut: cd src && cargo run -p pdh-cut"
           '';
         };
       });

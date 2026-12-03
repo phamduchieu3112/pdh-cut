@@ -3,7 +3,7 @@
 #
 #   scripts/ffmpeg-macos.sh [out-dir]
 #
-# The result is a prefix - include/ and lib/ - that concat-media's bindings
+# The result is a prefix - include/ and lib/ - that pdh-cut-media's bindings
 # take through FFMPEG_DIR, and whose dylibs the release bundles into the
 # app. It replaces Homebrew's FFmpeg, which is GPL and carries x264 and
 # x265: PDH Cut encodes H.264 and HEVC on VideoToolbox alone, AAC on

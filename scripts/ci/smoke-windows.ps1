@@ -68,7 +68,7 @@ $meanings = @{
 # Application Error event (1000) names the faulting module, its version
 # and the offset into it, which is the one thing an exit code cannot say.
 # It covers a crash before main as well as after, where the app's own
-# handler (concat-host's crash.rs) is not installed yet. Windows writes the
+# handler (pdh-cut-host's crash.rs) is not installed yet. Windows writes the
 # event a moment after the process is gone, so it is waited for briefly.
 function Show-Crash($file, $since) {
   $exe = [IO.Path]::GetFileName($file)
@@ -91,7 +91,7 @@ function Show-Crash($file, $since) {
 # export's first line).
 function Find-Log($since) {
   $folder = Join-Path $env:LOCALAPPDATA "site.phamduchieu.pdhcut\logs"
-  Get-ChildItem $folder -Filter "concat-*.log" -ErrorAction SilentlyContinue |
+  Get-ChildItem $folder -Filter "pdh-cut-*.log" -ErrorAction SilentlyContinue |
     Where-Object { $_.LastWriteTime -ge $since.AddSeconds(-2) } |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
 }
@@ -200,7 +200,7 @@ Expect-Ok "pdh-cut.exe --smoke" $exe @("--smoke") $bare 180
 # the Export sheet's own messages; exit 0 once the file is written. A
 # launch alone never reaches an export (#747).
 Say "pdh-cut.exe --smoke-export, with only Windows on the path"
-$clip = (Resolve-Path (Join-Path $PSScriptRoot "..\..\src\crates\concat-media\fixtures\picture-starts-late.mov")).Path
+$clip = (Resolve-Path (Join-Path $PSScriptRoot "..\..\src\crates\pdh-cut-media\fixtures\picture-starts-late.mov")).Path
 $exportStarted = Get-Date
 $exportFailed = $null
 try {
@@ -225,7 +225,7 @@ if (-not $exportFailed) {
 # the debug layer, hardware coding and logging making no difference; these
 # say whether that holds, and what the unoptimised shaders cost. A plain
 # frame is drawn by the CPU in WARP's place, being faster
-# (cpu_draws_instead in concat-export); CONCAT_WARP_DRAWS=all keeps every
+# (cpu_draws_instead in pdh-cut-export); PDH_CUT_WARP_DRAWS=all keeps every
 # frame on WARP, as the lines that look for the shader need, and as the
 # line to measure the CPU's frames against.
 # Only "every frame on WARP" fails the step, as the first run above does:
@@ -271,9 +271,9 @@ function Probe-Export($what, [hashtable]$extra, [switch]$mustLast) {
 
 Say "the export again under each condition (#824)"
 Probe-Export "as shipped, again" @{}
-Probe-Export "every frame on WARP" @{ CONCAT_WARP_DRAWS = "all" } -mustLast
-Probe-Export "shaders optimised" @{ CONCAT_WARP_DRAWS = "all"; CONCAT_WARP_SHADERS = "optimised" }
-Probe-Export "shaders optimised, WGPU_DEBUG" @{ CONCAT_WARP_DRAWS = "all"; CONCAT_WARP_SHADERS = "optimised"; WGPU_DEBUG = "1" }
+Probe-Export "every frame on WARP" @{ PDH_CUT_WARP_DRAWS = "all" } -mustLast
+Probe-Export "shaders optimised" @{ PDH_CUT_WARP_DRAWS = "all"; PDH_CUT_WARP_SHADERS = "optimised" }
+Probe-Export "shaders optimised, WGPU_DEBUG" @{ PDH_CUT_WARP_DRAWS = "all"; PDH_CUT_WARP_SHADERS = "optimised"; WGPU_DEBUG = "1" }
 
 if ($exportFailed) { Fail "$exportFailed" }
 

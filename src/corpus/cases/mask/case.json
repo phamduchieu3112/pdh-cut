@@ -11,7 +11,7 @@
     { "method": "edit.apply", "path": "$project", "command": { "op": "addClipAtFirstFree", "mediaId": "$a", "start": 0 } },
     { "method": "edit.apply", "path": "$project", "command": { "op": "addTrack" }, "as": "top" },
     { "method": "edit.apply", "path": "$project", "command": { "op": "addClip", "mediaId": "$b", "trackId": "$top", "start": 0, "ripple": false }, "as": "clipB" },
-    { "method": "edit.apply", "path": "$project", "command": { "op": "updateClip", "clipId": "$clipB", "patch": { "videoEffects": [{ "id": "concat.mono", "params": {}, "enabled": true }], "masks": [{ "id": "mask-1", "name": "Circle", "mode": "add", "source": { "kind": "shape", "shape": "circle", "width": 0.3, "height": 0.3 }, "x": 0, "y": 0, "rotation": 0, "scale": 1, "feather": 0.2, "expand": 0, "opacity": 1 }] } } },
+    { "method": "edit.apply", "path": "$project", "command": { "op": "updateClip", "clipId": "$clipB", "patch": { "videoEffects": [{ "id": "pdh-cut.mono", "params": {}, "enabled": true }], "masks": [{ "id": "mask-1", "name": "Circle", "mode": "add", "source": { "kind": "shape", "shape": "circle", "width": 0.3, "height": 0.3 }, "x": 0, "y": 0, "rotation": 0, "scale": 1, "feather": 0.2, "expand": 0, "opacity": 1 }] } } },
     { "step": "closeAndReopen" }
   ],
   "expect": {

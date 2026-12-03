@@ -7,7 +7,7 @@
   "steps": [
     { "method": "media.import", "path": "$project", "file": "$file.a", "as": "a" },
     { "method": "edit.apply", "path": "$project", "command": { "op": "addClipAtFirstFree", "mediaId": "$a", "start": 0 }, "as": "clip" },
-    { "method": "edit.apply", "path": "$project", "command": { "op": "updateClip", "clipId": "$clip", "patch": { "videoEffects": [{ "id": "concat.exposure", "params": { "stops": 0 }, "enabled": true }] } } },
+    { "method": "edit.apply", "path": "$project", "command": { "op": "updateClip", "clipId": "$clip", "patch": { "videoEffects": [{ "id": "pdh-cut.exposure", "params": { "stops": 0 }, "enabled": true }] } } },
     { "method": "edit.apply", "path": "$project", "command": { "op": "setEffectKey", "clipId": "$clip", "entry": 0, "key": "stops", "at": 0, "value": 0, "ease": [0, 0, 1, 1] } },
     { "method": "edit.apply", "path": "$project", "command": { "op": "setEffectKey", "clipId": "$clip", "entry": 0, "key": "stops", "at": 1, "value": -2, "ease": [0, 0, 1, 1] } },
     { "step": "closeAndReopen" }

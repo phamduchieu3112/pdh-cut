@@ -162,14 +162,14 @@ jobs:
         working-directory: src
         run: |
           set -o pipefail
-          cargo clippy --workspace --exclude concat --all-targets -- -D warnings 2>&1 | tee clippy.log
+          cargo clippy --workspace --exclude pdh-cut --all-targets -- -D warnings 2>&1 | tee clippy.log
       - name: Clippy (the window)
         if: ${{ !cancelled() }}
         timeout-minutes: 30
         working-directory: src
         run: |
           set -o pipefail
-          cargo clippy -p concat --lib --profile test -- -D warnings 2>&1 | tee clippy-window.log
+          cargo clippy -p pdh-cut --lib --profile test -- -D warnings 2>&1 | tee clippy-window.log
       # The tests are compiled in a step of their own, so a slow compile
       # and a slow test are told apart by which step ran out of time. One
       # job at a time and no debug info, to stay inside the runner's
@@ -185,7 +185,7 @@ jobs:
         run: |
           set -o pipefail
           cargo nextest run --workspace --no-run --build-jobs 1 2>&1 | tee build-tests.log
-      # CONCAT_REQUIRE_GPU: the GPU tests fail rather than skip when no
+      # PDH_CUT_REQUIRE_GPU: the GPU tests fail rather than skip when no
       # adapter is usable, so the parity suite is known to have run. The
       # report and the log are kept when it fails (the last step). The
       # corpus is left to the step after this one.
@@ -195,20 +195,20 @@ jobs:
         working-directory: src
         env:
           CARGO_PROFILE_DEV_DEBUG: "0"
-          CONCAT_REQUIRE_GPU: "1"
+          PDH_CUT_REQUIRE_GPU: "1"
         run: |
           set -o pipefail
           status=0
           cargo nextest run --workspace --build-jobs 1 --profile ci \
-            -E 'not package(concat-corpus)' 2>&1 | tee nextest-workspace.log || status=$?
+            -E 'not package(pdh-cut-corpus)' 2>&1 | tee nextest-workspace.log || status=$?
           mv target/nextest/ci/junit.xml target/nextest/ci/junit-workspace.xml 2>/dev/null || true
           exit "$status"
-      # The corpus (src/corpus, run by concat-corpus): small projects built
+      # The corpus (src/corpus, run by pdh-cut-corpus): small projects built
       # through the API, exported through the app's own export and checked
       # frame by frame. In a step of its own, so a red corpus and a red
       # unit test are told apart at a glance, with a timeout of its own;
       # it runs whether or not the tests above passed. --workspace and a
-      # filter rather than -p concat-corpus: -p resolves the features of
+      # filter rather than -p pdh-cut-corpus: -p resolves the features of
       # that one package, and the tree built above would be built again.
       - name: Run the corpus
         if: ${{ !cancelled() && steps.build-tests.outcome == 'success' }}
@@ -220,7 +220,7 @@ jobs:
           set -o pipefail
           status=0
           cargo nextest run --workspace --build-jobs 1 --profile ci \
-            -E 'package(concat-corpus)' 2>&1 | tee nextest-corpus.log || status=$?
+            -E 'package(pdh-cut-corpus)' 2>&1 | tee nextest-corpus.log || status=$?
           mv target/nextest/ci/junit.xml target/nextest/ci/junit-corpus.xml 2>/dev/null || true
           exit "$status"
       # nextest does not run the examples in the documentation; cargo does.
@@ -266,7 +266,7 @@ jobs:
   # not tested, and is tested where it is developed. Neither runner has a
   # GPU. Windows has WARP, a software adapter, which the parity suite runs
   # on and the cards test does not: a hundred cards on WARP ran past the
-  # ninety minutes every time (see cards.rs), so without CONCAT_REQUIRE_GPU
+  # ninety minutes every time (see cards.rs), so without PDH_CUT_REQUIRE_GPU
   # it skips there and runs on Linux's lavapipe above.
   desktop:
     name: ${{ matrix.verb }} on ${{ matrix.os }}
@@ -390,15 +390,15 @@ jobs:
         working-directory: src
         run: |
           set -o pipefail
-          cargo check --workspace --exclude concat --all-targets 2>&1 | tee check.log
-          cargo check -p concat --bins 2>&1 | tee -a check.log
+          cargo check --workspace --exclude pdh-cut --all-targets 2>&1 | tee check.log
+          cargo check -p pdh-cut --bins 2>&1 | tee -a check.log
       - name: Check the window's tests
         if: runner.os != 'Windows' && matrix.verb == 'Compiles'
         timeout-minutes: 30
         working-directory: src
         run: |
           set -o pipefail
-          cargo check -p concat --lib --profile test 2>&1 | tee check-window.log
+          cargo check -p pdh-cut --lib --profile test 2>&1 | tee check-window.log
 
       # By the package, with cargo's own runner: nothing else is built in
       # this job, so there is no workspace build for it to disagree with.
@@ -408,7 +408,7 @@ jobs:
         working-directory: src
         run: |
           set -o pipefail
-          cargo test -p concat-corpus 2>&1 | tee nextest-corpus.log
+          cargo test -p pdh-cut-corpus 2>&1 | tee nextest-corpus.log
 
       # Windows: compile, then run, then the one scenario that has hung
       # here on its own. Each step has its own timeout, so a red run says
@@ -422,8 +422,8 @@ jobs:
       # memory", run 42918745880). So everything but the libraries' unit
       # tests is built first (the window's library among it, once), then
       # the unit tests, when the window's are the only build of the UI
-      # left. Both select the whole workspace: -p concat or --exclude
-      # concat would resolve other features, and the run below would
+      # left. Both select the whole workspace: -p pdh-cut or --exclude
+      # pdh-cut would resolve other features, and the run below would
       # build both again, side by side.
       - name: Build the tests (Windows)
         id: build-tests
@@ -435,6 +435,16 @@ jobs:
           set -o pipefail
           cargo nextest run --workspace --no-run --build-jobs 2 --bins --test '*' --examples 2>&1 | tee build-tests.log
           cargo nextest run --workspace --no-run --build-jobs 2 --lib 2>&1 | tee -a build-tests.log
+      # Windows searches System32 before PATH; newer Windows images ship an
+      # older ONNX Runtime there. Keep the pinned DLLs beside the test executables.
+      - name: Stage ONNX Runtime beside the Windows test binaries
+        if: runner.os == 'Windows' && matrix.verb == 'Tests'
+        working-directory: src
+        shell: pwsh
+        run: |
+          foreach ($dir in "target/debug", "target/debug/deps") {
+            Copy-Item "$env:ORT_LIB_LOCATION/*.dll" -Destination $dir -Force
+          }
       - name: Run the tests (Windows)
         if: runner.os == 'Windows' && matrix.verb == 'Tests'
         timeout-minutes: 30
@@ -443,7 +453,7 @@ jobs:
         run: |
           status=0
           cargo nextest run --workspace --build-jobs 2 --profile ci \
-            -E 'not test(=every_edit_still_exports) and not package(concat-corpus)' 2>&1 | tee nextest-workspace.log || status=$?
+            -E 'not test(=every_edit_still_exports) and not package(pdh-cut-corpus)' 2>&1 | tee nextest-workspace.log || status=$?
           mv target/nextest/ci/junit.xml target/nextest/ci/junit-workspace.xml 2>/dev/null || true
           exit "$status"
       # What this Windows' AAC encoder does with a sound's start, said in
@@ -456,9 +466,9 @@ jobs:
         shell: bash
         run: |
           status=0
-          cargo nextest run -p concat-media --build-jobs 2 --profile ci --no-capture \
+          cargo nextest run -p pdh-cut-media --build-jobs 2 --profile ci --no-capture \
             -E 'test(windows_encoder_is_measured)' 2>&1 | tee nextest-encoder.log || status=$?
-          cargo nextest run -p concat-media --build-jobs 2 --profile ci 2>&1 | tee nextest-sound.log || status=$?
+          cargo nextest run -p pdh-cut-media --build-jobs 2 --profile ci 2>&1 | tee nextest-sound.log || status=$?
           mv target/nextest/ci/junit.xml target/nextest/ci/junit-sound.xml 2>/dev/null || true
           exit "$status"
       # The corpus, as on Linux: its own step and timeout, on WARP, which
@@ -472,7 +482,7 @@ jobs:
         run: |
           status=0
           cargo nextest run --workspace --build-jobs 2 --profile ci \
-            -E 'package(concat-corpus)' 2>&1 | tee nextest-corpus.log || status=$?
+            -E 'package(pdh-cut-corpus)' 2>&1 | tee nextest-corpus.log || status=$?
           mv target/nextest/ci/junit.xml target/nextest/ci/junit-corpus.xml 2>/dev/null || true
           exit "$status"
       # every_edit_still_exports passes on Linux in under a minute and has
@@ -487,7 +497,7 @@ jobs:
         shell: bash
         run: |
           status=0
-          cargo nextest run -p concat-host --test export --build-jobs 2 --profile ci --no-capture \
+          cargo nextest run -p pdh-cut-host --test export --build-jobs 2 --profile ci --no-capture \
             -E 'test(=every_edit_still_exports)' 2>&1 | tee nextest-every-edit.log || status=$?
           mv target/nextest/ci/junit.xml target/nextest/ci/junit-every-edit.xml 2>/dev/null || true
           exit "$status"

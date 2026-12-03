@@ -10,8 +10,8 @@
     { "method": "media.import", "path": "$project", "file": "$file.b", "as": "b" },
     { "method": "edit.apply", "path": "$project", "command": { "op": "addClipAtFirstFree", "mediaId": "$a", "start": 0 }, "as": "clipA" },
     { "method": "edit.apply", "path": "$project", "command": { "op": "addClipAtFirstFree", "mediaId": "$b", "start": 2 }, "as": "clipB" },
-    { "method": "edit.apply", "path": "$project", "command": { "op": "updateClip", "clipId": "$clipA", "patch": { "videoEffects": [{ "id": "concat.exposure", "params": { "stops": -1 }, "enabled": true }] } } },
-    { "method": "edit.apply", "path": "$project", "command": { "op": "updateClip", "clipId": "$clipB", "patch": { "videoEffects": [{ "id": "concat.exposure", "params": { "stops": -2 }, "enabled": true }] } } },
+    { "method": "edit.apply", "path": "$project", "command": { "op": "updateClip", "clipId": "$clipA", "patch": { "videoEffects": [{ "id": "pdh-cut.exposure", "params": { "stops": -1 }, "enabled": true }] } } },
+    { "method": "edit.apply", "path": "$project", "command": { "op": "updateClip", "clipId": "$clipB", "patch": { "videoEffects": [{ "id": "pdh-cut.exposure", "params": { "stops": -2 }, "enabled": true }] } } },
     { "step": "closeAndReopen" }
   ],
   "expect": {

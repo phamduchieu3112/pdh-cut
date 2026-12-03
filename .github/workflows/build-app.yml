@@ -1,6 +1,6 @@
 name: Build app
 
-# Builds PDH Cut - the Slint window, `src/crates/concat` - for every
+# Builds PDH Cut - the Slint window, `src/crates/pdh-cut` - for every
 # platform and architecture it ships on, each on a runner of that
 # architecture so nothing is cross-compiled, and uploads one artifact per
 # target:
@@ -101,7 +101,7 @@ env:
   # the last release Microsoft made for them. It serves API 23, which is
   # what ort asks for there, and it is built for macOS 13.4, so it is not
   # linked: the app loads it at first use, and not on an older macOS (see
-  # concat-vision's manifest and onnx.rs, and #333).
+  # pdh-cut-vision's manifest and onnx.rs, and #333).
   ORT_INTEL_MAC_VERSION: 1.23.2
   # WiX for the Windows .msi, as a dotnet tool, pinned by version.
   WIX_VERSION: 6.0.2
@@ -196,7 +196,7 @@ jobs:
       #   generation - ggml-cpu-x64, -sse42, -sandybridge, -haswell,
       #   -skylakex, -icelake, -alderlake and more - shipped beside the
       #   program. At the first transcription ggml scores each against the
-      #   CPU's CPUID and loads the best it can run (concat-speech's
+      #   CPU's CPUID and loads the best it can run (pdh-cut-speech's
       #   `cpu_backend`), so a Haswell or a Ryzen gets AVX2 and FMA, and a
       #   Sandy Bridge the AVX kernels it had. The modules are what the
       #   whisper.cpp and llama.cpp projects ship their own x86 builds as.
@@ -217,7 +217,7 @@ jobs:
       # the rest and registers a GPU only where the driver's Vulkan
       # loader is there and a device answers; anywhere else the module
       # does not load, or finds nothing, and whisper runs on the CPU
-      # modules as before (concat-speech's `whisper_gpu` logs which).
+      # modules as before (pdh-cut-speech's `whisper_gpu` logs which).
       GGML_VULKAN: ${{ matrix.platform == 'windows' && matrix.ggml == 'variants' && 'ON' || 'OFF' }}
       GGML_CPU_ALL_VARIANTS: ${{ matrix.ggml == 'variants' && 'ON' || 'OFF' }}
       GGML_AVX2: ${{ matrix.ggml == 'haswell' && 'ON' || 'OFF' }}
@@ -581,7 +581,7 @@ jobs:
         working-directory: src
         run: |
           set -o pipefail
-          cargo build --profile app -p concat --target ${{ matrix.target }} 2>&1 | tee build.log
+          cargo build --profile app -p pdh-cut --target ${{ matrix.target }} 2>&1 | tee build.log
 
       - name: Build log to the summary (failure only)
         if: failure()
@@ -610,7 +610,7 @@ jobs:
           app="PDH Cut.app"
           rm -rf "$app"
           mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
-          cp "src/target/${{ matrix.target }}/app/concat" "$app/Contents/MacOS/pdh-cut"
+          cp "src/target/${{ matrix.target }}/app/pdh-cut" "$app/Contents/MacOS/pdh-cut"
 
           cp LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
 
@@ -618,15 +618,15 @@ jobs:
           iconset=pdh-cut.iconset
           rm -rf "$iconset"; mkdir "$iconset"
           icons=assets/icons
-          cp "$icons/concat_logo_16.png"  "$iconset/icon_16x16.png"
-          cp "$icons/concat_logo_32.png"  "$iconset/icon_16x16@2x.png"
-          cp "$icons/concat_logo_32.png"  "$iconset/icon_32x32.png"
-          cp "$icons/concat_logo_64.png"  "$iconset/icon_32x32@2x.png"
-          cp "$icons/concat_logo_128.png" "$iconset/icon_128x128.png"
-          cp "$icons/concat_logo_256.png" "$iconset/icon_128x128@2x.png"
-          cp "$icons/concat_logo_256.png" "$iconset/icon_256x256.png"
-          cp "$icons/concat_logo_512.png" "$iconset/icon_256x256@2x.png"
-          cp "$icons/concat_logo_512.png" "$iconset/icon_512x512.png"
+          cp "$icons/pdh-cut-logo-16.png"  "$iconset/icon_16x16.png"
+          cp "$icons/pdh-cut-logo-32.png"  "$iconset/icon_16x16@2x.png"
+          cp "$icons/pdh-cut-logo-32.png"  "$iconset/icon_32x32.png"
+          cp "$icons/pdh-cut-logo-64.png"  "$iconset/icon_32x32@2x.png"
+          cp "$icons/pdh-cut-logo-128.png" "$iconset/icon_128x128.png"
+          cp "$icons/pdh-cut-logo-256.png" "$iconset/icon_128x128@2x.png"
+          cp "$icons/pdh-cut-logo-256.png" "$iconset/icon_256x256.png"
+          cp "$icons/pdh-cut-logo-512.png" "$iconset/icon_256x256@2x.png"
+          cp "$icons/pdh-cut-logo-512.png" "$iconset/icon_512x512.png"
           iconutil -c icns "$iconset" -o "$app/Contents/Resources/pdh-cut.icns"
 
           cat > "$app/Contents/Info.plist" <<PLIST
@@ -668,7 +668,7 @@ jobs:
 
           # ONNX Runtime is never linked at launch: on an Intel Mac it is
           # loaded at first use from Frameworks, under the name the app
-          # looks for (concat-vision's onnx.rs), and on Apple silicon it is
+          # looks for (pdh-cut-vision's onnx.rs), and on Apple silicon it is
           # inside the binary. A link here is #333 back: the app closing at
           # launch on every macOS older than the runtime.
           if otool -L "$app/Contents/MacOS/pdh-cut" | grep libonnxruntime ; then
@@ -777,7 +777,7 @@ jobs:
           set -euo pipefail
           name="PDH-Cut-${VERSION}-linux-${{ matrix.arch }}"
           mkdir -p "stage/$name/lib"
-          cp "src/target/${{ matrix.target }}/app/concat" "stage/$name/pdh-cut"
+          cp "src/target/${{ matrix.target }}/app/pdh-cut" "stage/$name/pdh-cut"
           cp -a ffmpeg-dev/lib/*.so* "stage/$name/lib/"
           cp -a "$ORT_DIR"/lib/libonnxruntime.so* "stage/$name/lib/"
           # whisper's shared libraries and its CPU modules, one per x86_64
@@ -787,7 +787,7 @@ jobs:
           # the cache satisfied does not run that script again, and the
           # cache does not promise to keep loose files at the top of a
           # profile. In lib/ the rpath finds the libraries and
-          # concat-speech's `cpu_backend` the modules.
+          # pdh-cut-speech's `cpu_backend` the modules.
           if [ "${{ matrix.ggml }}" = variants ]; then
             # Newest first by time, which find does not sort by; the names
             # are cargo's hashed folders, plain letters and digits.
@@ -801,7 +801,7 @@ jobs:
                 || { echo "libggml-cpu-$module.so is missing from the build" >&2; exit 1; }
             done
           fi
-          cp assets/icons/concat_logo_256.png "stage/$name/pdh-cut.png"
+          cp assets/icons/pdh-cut-logo-256.png "stage/$name/pdh-cut.png"
           cat > "stage/$name/pdh-cut.desktop" <<DESKTOP
           [Desktop Entry]
           Type=Application
@@ -896,12 +896,12 @@ jobs:
           # PKGEXT named outright: Arch Linux ARM's makepkg.conf still
           # writes .pkg.tar.xz where Arch's writes .pkg.tar.zst, and the
           # move below wants one name from both images.
-          su builder -c "env CONCAT_VERSION='$CONCAT_VERSION' CONCAT_STAGE=/pkg/stage PKGDEST=/pkg PKGEXT=.pkg.tar.zst makepkg --noconfirm --nodeps"
+          su builder -c "env PDH_CUT_VERSION='$PDH_CUT_VERSION' PDH_CUT_STAGE=/pkg/stage PKGDEST=/pkg PKGEXT=.pkg.tar.zst makepkg --noconfirm --nodeps"
           chown -R "$owner" /pkg
           SCRIPT
           chmod 755 "$work/build.sh"
 
-          docker run --rm --env CONCAT_VERSION="$pkgver" \
+          docker run --rm --env PDH_CUT_VERSION="$pkgver" \
             -v "$work:/pkg" -w /pkg "$image" /pkg/build.sh
 
           mv "$work"/pdh-cut-*.pkg.tar.zst "stage/$name.pkg.tar.zst"
@@ -1022,14 +1022,14 @@ jobs:
           $name = "PDH-Cut-$env:VERSION-windows-${{ matrix.arch }}"
           $dir = "stage\$name"
           New-Item -ItemType Directory -Force $dir | Out-Null
-          Copy-Item "src\target\${{ matrix.target }}\app\concat.exe" (Join-Path $dir "pdh-cut.exe")
+          Copy-Item "src\target\${{ matrix.target }}\app\pdh-cut.exe" (Join-Path $dir "pdh-cut.exe")
           Copy-Item "$env:FFMPEG_DIR\bin\*.dll" $dir
           Copy-Item "$env:ORT_DIR\lib\*.dll" $dir
           # whisper's DLLs and its CPU modules, one per x86_64 generation
           # (the job's `env` says why), from the bin\ whisper-rs-sys
           # installed them to; see the Linux stage for why not from beside
           # the program. Beside pdh-cut.exe Windows finds the DLLs and
-          # concat-speech's `cpu_backend` the modules.
+          # pdh-cut-speech's `cpu_backend` the modules.
           if ("${{ matrix.ggml }}" -eq "variants") {
             $built = Get-ChildItem "src\target\${{ matrix.target }}\app\build\whisper-rs-sys-*\out\bin\ggml-cpu-x64.dll" |
               Sort-Object LastWriteTime -Descending | Select-Object -First 1
@@ -1186,7 +1186,7 @@ jobs:
           }
           # The installer, from that folder: Inno Setup, which the x64
           # image carries and the ARM image is given. See
-          # assets/windows/concat.iss.
+          # assets/windows/pdh-cut.iss.
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
             Write-Host "Installing Inno Setup"
@@ -1194,17 +1194,17 @@ jobs:
           }
           if (-not (Test-Path $iscc)) { throw "Inno Setup is not at $iscc" }
           & $iscc "/DVersion=$env:VERSION" "/DArch=${{ matrix.inno }}" "/DSuffix=${{ matrix.arch }}" `
-            "/DStage=$PWD\stage\$name" "/DOut=$PWD\stage" assets\windows\concat.iss
+            "/DStage=$PWD\stage\$name" "/DOut=$PWD\stage" assets\windows\pdh-cut.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with $LASTEXITCODE" }
           if (-not (Test-Path "stage\$name-setup.exe")) { throw "stage\$name-setup.exe is not there" }
           Sign "stage\$name-setup.exe"
           # And the .msi, with WiX, for the machines an administrator
-          # deploys to. See assets/windows/concat.wxs.
+          # deploys to. See assets/windows/pdh-cut.wxs.
           dotnet tool install --global wix --version $env:WIX_VERSION | Out-Null
           # No .wixpdb: everything in stage/ is published, and a debug
           # database for the installer is nothing a release should carry.
           wix build -arch ${{ matrix.wix }} -pdbtype none "-d" "Version=$env:VERSION" "-d" "Root=$PWD" "-d" "Stage=$PWD\stage\$name" `
-            -o "stage\$name.msi" assets\windows\concat.wxs
+            -o "stage\$name.msi" assets\windows\pdh-cut.wxs
           if ($LASTEXITCODE -ne 0) { throw "WiX failed with $LASTEXITCODE" }
           if (-not (Test-Path "stage\$name.msi")) { throw "stage\$name.msi is not there" }
           Sign "stage\$name.msi"

@@ -41,7 +41,7 @@ concrt140.dll                  any
 
 # whisper's CPU kernels, one module per x86_64 generation, of which ggml
 # loads only the best one the CPU's CPUID says it can run (build-app.yml,
-# GGML_BACKEND_DL; concat-speech's `cpu_backend`). Those for Haswell and
+# GGML_BACKEND_DL; pdh-cut-speech's `cpu_backend`). Those for Haswell and
 # newer, and AMD's Piledriver, are built for their generation as a whole
 # and never load on an older CPU. The ones an Ivy Bridge or a Sandy Bridge
 # loads - x64, sse42, sandybridge, ivybridge - have no row, so they may

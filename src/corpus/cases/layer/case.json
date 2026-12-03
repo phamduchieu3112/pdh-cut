@@ -7,7 +7,7 @@
   "steps": [
     { "method": "media.import", "path": "$project", "file": "$file.a", "as": "a" },
     { "method": "edit.apply", "path": "$project", "command": { "op": "addClipAtFirstFree", "mediaId": "$a", "start": 0 } },
-    { "method": "edit.apply", "path": "$project", "command": { "op": "addLayerClip", "start": 1, "duration": 1, "effectId": "concat.mono", "name": "Mono", "sound": false } },
+    { "method": "edit.apply", "path": "$project", "command": { "op": "addLayerClip", "start": 1, "duration": 1, "effectId": "pdh-cut.mono", "name": "Mono", "sound": false } },
     { "step": "closeAndReopen" }
   ],
   "expect": {

@@ -36,20 +36,20 @@ CRATES = ROOT / "src" / "crates"
 
 # The repository the mirror lives on, and the engine constant that must
 # agree with this file about which release holds it.
-MODEL_MIRROR_REPO = "jub0t/Concat"
+MODEL_MIRROR_REPO = "jub0t/PDH Cut"
 APP_RELEASE_REPO = "phamduchieu3112/pdh-cut"
-HOST_MODELS = CRATES / "concat-host" / "src" / "models.rs"
+HOST_MODELS = CRATES / "pdh-cut-host" / "src" / "models.rs"
 
 # Where each family's table lives in the engine, for --check.
 TABLES = {
-    "cutout": CRATES / "concat-vision" / "src" / "models.rs",
-    "chatterbox": CRATES / "concat-speech" / "src" / "chatterbox.rs",
-    "whisper": CRATES / "concat-speech" / "src" / "transcribe.rs",
-    "parakeet": CRATES / "concat-speech" / "src" / "parakeet.rs",
-    "kokoro": CRATES / "concat-speech" / "src" / "kokoro" / "mod.rs",
+    "cutout": CRATES / "pdh-cut-vision" / "src" / "models.rs",
+    "chatterbox": CRATES / "pdh-cut-speech" / "src" / "chatterbox.rs",
+    "whisper": CRATES / "pdh-cut-speech" / "src" / "transcribe.rs",
+    "parakeet": CRATES / "pdh-cut-speech" / "src" / "parakeet.rs",
+    "kokoro": CRATES / "pdh-cut-speech" / "src" / "kokoro" / "mod.rs",
 }
 
-# The bundles a release publishes, as build-app.yml and mobile.yml name
+# The bundles a release publishes, as build-app.yml names
 # them: platform, architecture, the kind of file, and its name with the
 # version to fill in. Installers and binaries, never an archive of a
 # folder - a person downloads the thing they run.
@@ -68,7 +68,6 @@ BUNDLES = [
     ("windows", "x86_64", "msi", "PDH-Cut-{v}-windows-x86_64.msi"),
     ("windows", "aarch64", "setup", "PDH-Cut-{v}-windows-aarch64-setup.exe"),
     ("windows", "aarch64", "msi", "PDH-Cut-{v}-windows-aarch64.msi"),
-    ("android", "arm64", "apk", "Concat-{v}-android-arm64.apk"),
 ]
 
 
@@ -276,7 +275,7 @@ def record(model: dict, sha: str) -> None:
 def stream(url: str, into: pathlib.Path) -> tuple[int, str]:
     sha = hashlib.sha256()
     received = 0
-    request = urllib.request.Request(url, headers={"User-Agent": f"concat-models ({MODEL_MIRROR_REPO})"})
+    request = urllib.request.Request(url, headers={"User-Agent": f"pdh-cut-models ({MODEL_MIRROR_REPO})"})
     with urllib.request.urlopen(request) as response, into.open("wb") as handle:
         while True:
             block = response.read(1024 * 1024)

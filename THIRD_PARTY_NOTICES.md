@@ -2,12 +2,12 @@
 
 ## FFmpeg
 
-Concat links FFmpeg's libraries - libavformat, libavcodec, libavfilter,
+PDH Cut links FFmpeg's libraries - libavformat, libavcodec, libavfilter,
 libavutil, libswscale and libswresample - through the `ffmpeg-the-third`
 crate, as shared libraries that ship beside it and can be replaced. The
 Slint app spawns no `ffmpeg` or `ffprobe` process.
 
-Every FFmpeg Concat ships is LGPL, with nothing GPL or non-free in it: no
+Every FFmpeg PDH Cut ships is LGPL, with nothing GPL or non-free in it: no
 x264, x265 or fdk-aac. H.264, HEVC and AAC are encoded by the platform's own
 encoders (VideoToolbox and AudioToolbox, Media Foundation and the GPUs'
 encoders, MediaCodec). Which build a binary carries:
@@ -23,7 +23,7 @@ encoders, MediaCodec). Which build a binary carries:
   (https://github.com/BtbN/FFmpeg-Builds), LGPL-3.0-or-later, which links
   the same libraries and libaom (BSD-2-Clause), the GPUs' encoder headers,
   OpenH264 (BSD-2-Clause, https://github.com/cisco/openh264) and Kvazaar
-  (BSD-3-Clause, https://github.com/ultravideo/kvazaar). Concat encodes
+  (BSD-3-Clause, https://github.com/ultravideo/kvazaar). PDH Cut encodes
   H.264 with OpenH264 only where nothing of the platform's does - Linux
   without a GPU encoder, Windows without Media Foundation's - and HEVC with
   Kvazaar only where no GPU encoder or Media Foundation's takes it.
@@ -44,11 +44,11 @@ GPU module (`ggml-vulkan.dll`) is compiled against the Khronos Group's
 Vulkan headers (https://github.com/KhronosGroup/Vulkan-Headers, Apache-2.0
 or MIT) and uses the Vulkan loader the graphics driver installs; neither is
 bundled as a file. Whisper models
-originate at https://huggingface.co/ggerganov/whisper.cpp (MIT); Concat
+originate at https://huggingface.co/ggerganov/whisper.cpp (MIT); PDH Cut
 mirrors them and downloads them on demand from that mirror, and never
 bundles them. See "The model mirror" below.
 
-Concat bundles two models:
+PDH Cut bundles two models:
 
 - Silero VAD v6.2.0 in whisper.cpp's format (`ggml-silero-v6.2.0.bin`, from
   https://huggingface.co/ggml-org/whisper-vad, MIT; Silero VAD itself is MIT,
@@ -57,14 +57,14 @@ Concat bundles two models:
 - DeepFilterNet 3's ONNX export (`enc.onnx`, `erb_dec.onnx`, `df_dec.onnx`
   from `models/DeepFilterNet3_onnx.tar.gz` at
   https://github.com/Rikorose/DeepFilterNet, Copyright (c) 2021 Hendrik
-  Schröter, code and weights dual-licensed MIT or Apache-2.0; Concat takes
+  Schröter, code and weights dual-licensed MIT or Apache-2.0; PDH Cut takes
   it under MIT). It is voice isolation's model. The licence texts are in
-  `src/crates/concat-speech/assets/deepfilternet3/`.
+  `src/crates/pdh-cut-speech/assets/deepfilternet3/`.
 - Beat This!'s small model (`small0`, https://github.com/CPJKU/beat_this,
   Copyright (c) 2024 Institute of Computational Perception, JKU Linz,
-  Austria; code and weights MIT), exported to ONNX by Concat. It finds a
+  Austria; code and weights MIT), exported to ONNX by PDH Cut. It finds a
   song's beats and downbeats. The licence text is in
-  `src/crates/concat-speech/assets/beat-this/`.
+  `src/crates/pdh-cut-speech/assets/beat-this/`.
 
 ## Parakeet TDT 0.6B v3
 
@@ -72,26 +72,26 @@ The fast captions model, for English and 24 other European languages, is
 NVIDIA's Parakeet TDT 0.6B v3 (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3,
 Copyright (c) NVIDIA Corporation), licensed under the Creative Commons
 Attribution 4.0 International licence (CC-BY-4.0,
-https://creativecommons.org/licenses/by/4.0/legalcode). Concat downloads the
+https://creativecommons.org/licenses/by/4.0/legalcode). PDH Cut downloads the
 int8 ONNX export of it that the k2-fsa project publishes
 (https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8,
 CC-BY-4.0): the encoder, decoder and joiner networks and their token list,
-unmodified. The model is downloaded on demand and never bundled. Concat's
+unmodified. The model is downloaded on demand and never bundled. PDH Cut's
 own code computes its input features and decodes its output; no sherpa-onnx
 code is part of the app.
 
 ## Slint (GPL-3.0-only, or Royalty-free for commercial builds)
 
-The `concat` crate (`src/crates/concat`) builds against
+The `pdh-cut` crate (`src/crates/pdh-cut`) builds against
 [Slint](https://github.com/slint-ui/slint), which its authors offer under
 **any one** of three licences, at the user's choice: a Royalty-free licence, a
 paid commercial licence, or **GNU GPL-3.0-only**.
 
-**Concat as published here, under AGPL-3.0-or-later, uses Slint under the
-GPL-3.0-only option.** Builds of Concat distributed under a commercial licence
+**PDH Cut as published here, under AGPL-3.0-or-later, uses Slint under the
+GPL-3.0-only option.** Builds of PDH Cut distributed under a commercial licence
 from its owner use Slint under the Slint Royalty-free Desktop, Mobile, and Web
 Applications License 2.0, which the owner accepted on 3 November 2026, with
-Slint's attribution badge on the page Concat is downloaded from.
+Slint's attribution badge on the page PDH Cut is downloaded from.
 
 For the GPL-3.0-only option, section 13 of the GPL-3.0 exists for exactly this
 combination:
@@ -102,35 +102,35 @@ combination:
 > the resulting work.
 
 So the combined binary is conveyable. Slint's portion remains GPL-3.0-only,
-Concat's portion remains AGPL-3.0-or-later, and the AGPL's section 13 network
-requirement applies to the combination as a whole. Anyone forking Concat takes
+PDH Cut's portion remains AGPL-3.0-or-later, and the AGPL's section 13 network
+requirement applies to the combination as a whole. Anyone forking PDH Cut takes
 Slint under the GPL-3.0 with it; the Royalty-free licence is the owner's, and
 does not pass to a fork.
 
-Slint pulls in its Skia renderer (see `src/crates/concat/Cargo.toml`) along
+Slint pulls in its Skia renderer (see `src/crates/pdh-cut/Cargo.toml`) along
 with winit and their transitive crates, which are
 predominantly MIT/Apache-2.0/BSD licensed. The Skia renderer crate,
 `i-slint-renderer-skia`, is built from a patched copy in
 `src/patches/i-slint-renderer-skia`; its changes are listed in
 `src/patches/README.md` and marked `Concat:` in the source.
-`cargo tree -p concat` gives the resolved set of any given build.
+`cargo tree -p pdh-cut` gives the resolved set of any given build.
 
 ## Fonts
 
 The window and the title painter embed the interface's font into the binary
-(`src/crates/concat/build.rs`, `EmbedResourcesKind::EmbedFiles`, and
-`include_bytes!` in `concat-text`), so a distributed binary carries it and its
+(`src/crates/pdh-cut/build.rs`, `EmbedResourcesKind::EmbedFiles`, and
+`include_bytes!` in `pdh-cut-text`), so a distributed binary carries it and its
 licence travels with it. The files and the full licence text are in
-`src/crates/concat-text/fonts/`.
+`src/crates/pdh-cut-text/fonts/`.
 
 - **Hanken Grotesk**: Copyright 2021 The Hanken Grotesk Project Authors
   (https://github.com/marcologous/hanken-grotesk), SIL Open Font License
   1.1. The Regular, Medium, SemiBold, Bold and Italic static instances are
   embedded. See `fonts/LICENSE-HankenGrotesk.txt`.
 
-These are the base fonts every title can use, embedded by `concat-text`
+These are the base fonts every title can use, embedded by `pdh-cut-text`
 (`BASE_FONTS`) and registered with the window for the text presets. Each
-file's licence is beside it in `src/crates/concat-text/fonts/`, as
+file's licence is beside it in `src/crates/pdh-cut-text/fonts/`, as
 `LICENSE-<Family>.txt`; OFL is the SIL Open Font License 1.1.
 
 - **Inter**: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter). OFL. See `fonts/LICENSE-Inter.txt`.
@@ -164,22 +164,22 @@ file's licence is beside it in `src/crates/concat-text/fonts/`, as
 - **Mystery Quest**: The Mystery Quest Project Authors. OFL. See `fonts/LICENSE-MysteryQuest.txt`.
 - **Zen Tokyo Zoo**: The Zen Tokyo Zoo Project Authors. OFL. See `fonts/LICENSE-ZenTokyoZoo.txt`.
 
-The Noto faces in `src/crates/concat-text/fonts/` are the fallback for the
+The Noto faces in `src/crates/pdh-cut-text/fonts/` are the fallback for the
 scripts the other faces do not draw, in the interface and in titles and
 captions alike, compiled into the binary once
-(`src/crates/concat-text/src/lib.rs`, `SCRIPT_FALLBACKS`). Each is the
+(`src/crates/pdh-cut-text/src/lib.rs`, `SCRIPT_FALLBACKS`). Each is the
 Regular face from the notofonts project's own release, cut down with
 fonttools' `pyftsubset`; the release, the SHA-256 of the archive it came
 in and the command that cut it are recorded beside each face there. A subset is a Modified
 Version under the OFL, and keeps the family name the release gave it, as
 the OFL allows for Noto, which reserves no font name.
 
-- **Noto Sans CJK SC** (a subset: GB 2312, Big5 level 1, JIS X 0208, the Hangul of KS X 1001 and the kana): Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. OFL. See `src/crates/concat-text/fonts/LICENSE-NotoSansCJK.txt`.
-- **Noto Sans Arabic UI** 2.011 (a subset: the Arabic block and the characters the Arabic, Persian and Urdu interface uses): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic). OFL. See `src/crates/concat-text/fonts/LICENSE-NotoSansArabicUI.txt`.
-- **Noto Sans Hebrew** 3.001 (a subset: the Hebrew block): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/hebrew). OFL. See `src/crates/concat-text/fonts/LICENSE-NotoSansHebrew.txt`.
-- **Noto Sans Devanagari** 2.007 (a subset: the Devanagari block): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari). OFL. See `src/crates/concat-text/fonts/LICENSE-NotoSansDevanagari.txt`.
-- **Noto Sans Bengali** 3.011 (a subset: the Bengali block): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/bengali). OFL. See `src/crates/concat-text/fonts/LICENSE-NotoSansBengali.txt`.
-- **Noto Sans Thai** 2.002 (a subset: the Thai block): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thai). OFL. See `src/crates/concat-text/fonts/LICENSE-NotoSansThai.txt`.
+- **Noto Sans CJK SC** (a subset: GB 2312, Big5 level 1, JIS X 0208, the Hangul of KS X 1001 and the kana): Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. OFL. See `src/crates/pdh-cut-text/fonts/LICENSE-NotoSansCJK.txt`.
+- **Noto Sans Arabic UI** 2.011 (a subset: the Arabic block and the characters the Arabic, Persian and Urdu interface uses): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic). OFL. See `src/crates/pdh-cut-text/fonts/LICENSE-NotoSansArabicUI.txt`.
+- **Noto Sans Hebrew** 3.001 (a subset: the Hebrew block): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/hebrew). OFL. See `src/crates/pdh-cut-text/fonts/LICENSE-NotoSansHebrew.txt`.
+- **Noto Sans Devanagari** 2.007 (a subset: the Devanagari block): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari). OFL. See `src/crates/pdh-cut-text/fonts/LICENSE-NotoSansDevanagari.txt`.
+- **Noto Sans Bengali** 3.011 (a subset: the Bengali block): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/bengali). OFL. See `src/crates/pdh-cut-text/fonts/LICENSE-NotoSansBengali.txt`.
+- **Noto Sans Thai** 2.002 (a subset: the Thai block): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thai). OFL. See `src/crates/pdh-cut-text/fonts/LICENSE-NotoSansThai.txt`.
 
 The licence does not permit selling the font on its own; shipping the
 `fonts/` directory as it stands satisfies it.
@@ -191,20 +191,20 @@ https://huggingface.co/ResembleAI/chatterbox-turbo-ONNX, Resemble AI), driven
 through ONNX Runtime directly, from Resemble's own ONNX export, downloaded on
 demand from the model mirror. Its GPT-2 tokenizer is read by the tokenizers
 crate (Apache-2.0). Resemble's Python package stamps a Perth watermark on what
-it speaks; the ONNX pipeline carries no such step and Concat adds none, which
+it speaks; the ONNX pipeline carries no such step and PDH Cut adds none, which
 MIT permits and which anyone passing the sound off as a person's should know
 is not there. On a phone, text to speech is the phone's own system voice, which
-Concat neither ships nor downloads.
+PDH Cut neither ships nor downloads.
 
 Chatterbox reads in the voice of a short recording. Its four stock voices
-ship inside the app in `src/crates/concat-speech/voices/`: ten seconds each
+ship inside the app in `src/crates/pdh-cut-speech/voices/`: ten seconds each
 from LibriVox readings by Elizabeth Klett, Mark F. Smith, Ruth Golding and
 Bob Neufeld (https://librivox.org). LibriVox readers dedicate their
 recordings to the public domain, and archive.org files each of these under
-a public-domain licence; `voices/README.md` names each source file. Concat
+a public-domain licence; `voices/README.md` names each source file. PDH Cut
 credits the readers though nothing requires it.
 Reading in the voice of any other recording is a use the person doing it is
-answerable for: Concat offers it for the narrator's own voice, and no one's
+answerable for: PDH Cut offers it for the narrator's own voice, and no one's
 voice should be cloned without their consent.
 
 Releases up to 0.2.8 also used the sherpa-onnx runtime (Apache-2.0), which
@@ -230,14 +230,14 @@ English is read with the US and British pronouncing dictionaries of
 hexgrad's misaki (https://github.com/hexgrad/misaki, Apache-2.0, pinned to
 commit fba1236595f2d2bf21d414ba6e57d25256afada3): `us_gold.json`,
 `us_silver.json`, `gb_gold.json` and `gb_silver.json`, downloaded with the
-model and unmodified. How Concat reads them - the weak forms of `the`, `to`
+model and unmodified. How PDH Cut reads them - the weak forms of `the`, `to`
 and `a`, the plural, past and `-ing` endings built on a known stem, the
 stress a capital adds - follows misaki's English lexicon code (Apache-2.0,
 Copyright hexgrad), re-written in Rust in
-`src/crates/concat-speech/src/kokoro/en.rs`. Everything else that turns
+`src/crates/pdh-cut-speech/src/kokoro/en.rs`. Everything else that turns
 text into the model's phonemes - numbers, dates and money in words, the
 spelling rules for words no dictionary has, and the rules for every other
-language - is Concat's own. No espeak-ng, phonemizer or sherpa-onnx code is
+language - is PDH Cut's own. No espeak-ng, phonemizer or sherpa-onnx code is
 part of the app.
 
 ## Bungee, Eigen and PFFFT
@@ -250,7 +250,7 @@ Eigen (https://gitlab.com/libeigen/eigen, MPL-2.0) and PFFFT
 FFTPACK licence, Copyright (c) 2004 the University Corporation for
 Atmospheric Research). Their source, unmodified, with their licence texts
 and the commits it is taken from, is in
-`src/crates/concat-stretch/third_party/`; MPL-2.0's text is at
+`src/crates/pdh-cut-stretch/third_party/`; MPL-2.0's text is at
 https://mozilla.org/MPL/2.0/.
 
 ## ONNX Runtime
@@ -262,7 +262,7 @@ the phones it is linked into the app from pyke's builds of it; an Intel
 Mac's bundle carries Microsoft's last shared build for that machine in
 `Contents/Frameworks`. The Linux and Windows bundles ship Microsoft's own
 shared build of ONNX Runtime 1.28.0 beside the binary - `lib/libonnxruntime.so.1.28.0` on Linux,
-`onnxruntime.dll` beside `concat.exe` on Windows - unmodified, as Microsoft publishes it
+`onnxruntime.dll` beside `pdh-cut.exe` on Windows - unmodified, as Microsoft publishes it
 at https://github.com/microsoft/onnxruntime/releases/tag/v1.28.0. Its
 licence (MIT, Copyright (c) Microsoft Corporation) and third-party
 notices are in that release's archive.
@@ -274,8 +274,8 @@ DLLs the program and its DLLs import - `vcruntime140.dll`,
 `vcruntime140_1.dll`, `msvcp140.dll` and their kin, whichever the build
 finds imported - copied unmodified from the redistributable folder of the
 Visual Studio that built the release (`VC\Redist\MSVC\<version>\<arch>\
-Microsoft.VC14x.CRT`). They are Microsoft's, not Concat's, and are not
-covered by Concat's licence: they are redistributed under the terms
+Microsoft.VC14x.CRT`). They are Microsoft's, not PDH Cut's, and are not
+covered by PDH Cut's licence: they are redistributed under the terms
 Microsoft sets for them, the Microsoft Software License Terms for Visual
 Studio and its list of distributable code (for Visual Studio 2022,
 https://learn.microsoft.com/visualstudio/releases/2022/redistribution),
@@ -289,8 +289,8 @@ except the first:
 - Google's MediaPipe Selfie Segmentation (Apache-2.0), in the ONNX
   conversion published by the ONNX Community
   (https://huggingface.co/onnx-community/mediapipe_selfie_segmentation,
-  Apache-2.0), compiled into the `concat-vision` crate; see
-  `src/crates/concat-vision/models/NOTICE.md`. The answer when nothing
+  Apache-2.0), compiled into the `pdh-cut-vision` crate; see
+  `src/crates/pdh-cut-vision/models/NOTICE.md`. The answer when nothing
   has been downloaded.
 - Robust Video Matting, the MobileNetV3 variant, by Peter Lin and others
   (https://github.com/PeterL1n/RobustVideoMatting, GPL-3.0), from that
@@ -305,7 +305,7 @@ except the first:
   (Apache-2.0), downloaded on first use. The brushes' model.
 
 Downloaded models live in the app's data directory under `cutout-models`
-and are never bundled; the three that are downloaded come from Concat's own
+and are never bundled; the three that are downloaded come from PDH Cut's own
 mirror of the sources named above, described below. They are all run by
 ONNX Runtime
 (https://github.com/microsoft/onnxruntime, MIT) through the `ort` crate
@@ -316,7 +316,7 @@ NNAPI on Android. How each platform carries the runtime is under
 
 ## The model mirror
 
-Every downloaded model named above is mirrored onto a release of Concat's own
+Every downloaded model named above is mirrored onto a release of PDH Cut's own
 repository, and the app fetches it from there; the upstream each was
 obtained from is the fallback and is named above in every case. The table of
 what is mirrored, and the digest each download is checked against, is
@@ -332,14 +332,14 @@ dictionaries, GPL-3.0 for Robust Video Matting. The sherpa-onnx Kokoro
 releases up to 0.2.8, which download them. Those terms are met
 by the attributions above and by the licence files each mirrored archive
 carries; a mirrored file is a verbatim copy, never a modification. Nothing
-in the mirror is bundled with the app, and Concat claims no rights over any
+in the mirror is bundled with the app, and PDH Cut claims no rights over any
 of it.
 
 ## Effect preview photograph
 
 The effect catalogue cards are drawn from a photograph by Sou Jest on
 Unsplash (https://unsplash.com/@soujest,
-https://unsplash.com/photos/2v921tlqdXE), used under the Unsplash License. The still lives at `src/crates/concat-host/assets/card-still.jpg`
+https://unsplash.com/photos/2v921tlqdXE), used under the Unsplash License. The still lives at `src/crates/pdh-cut-host/assets/card-still.jpg`
 and is embedded in the app; each card is the effect's own shader run over
-it on the GPU when the app first needs the card (`concat-host`'s
+it on the GPU when the app first needs the card (`pdh-cut-host`'s
 `cards.rs`).

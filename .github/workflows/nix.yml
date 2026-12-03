@@ -20,6 +20,8 @@ on:
       - flake.nix
       - flake.lock
       - src/Cargo.lock
+      - src/Cargo.toml
+      - src/crates/*/Cargo.toml
       - .github/workflows/nix.yml
   workflow_dispatch:
 
@@ -43,23 +45,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
-      # Refreshes nothing: a lock that would change here is a lock the
-      # commit should have carried.
+      # Nix would interpret a checkout as git+file and assume SHA-1.
+      # Export just the tracked source, then use a path flake for both steps.
+      - name: Export the source
+        run: |
+          set -o pipefail
+          source_dir="$RUNNER_TEMP/pdh-cut-source"
+          mkdir -p "$source_dir"
+          git archive HEAD | tar -xf - -C "$source_dir"
+          echo "FLAKE_SOURCE=$source_dir" >> "$GITHUB_ENV"
+
       - name: The lock matches the flake
         run: |
-          nix flake lock
-          if ! git diff --quiet flake.lock; then
-            echo "flake.lock is behind flake.nix: run 'nix flake lock' and commit the result" >&2
-            git --no-pager diff flake.lock
+          nix flake lock "path:$FLAKE_SOURCE"
+          if ! diff -u flake.lock "$FLAKE_SOURCE/flake.lock"; then
+            echo "flake.lock is behind flake.nix: run 'nix flake lock path:.' and commit the result" >&2
             exit 1
           fi
 
       - name: Build
-        run: nix build .#pdh-cut --print-build-logs
+        run: nix build "path:$FLAKE_SOURCE#pdh-cut" --print-build-logs
 
       # A window cannot open on the runner, so the check is that the binary
       # is there, links, and resolves every library it needs.
       - name: Check the binary links
         run: |
-          file result/bin/.pdh-cut-wrapped || file result/bin/pdh-cut
-          ldd result/bin/.pdh-cut-wrapped 2>/dev/null | grep -i 'not found' && exit 1 || true
+          binary=result/bin/.pdh-cut-wrapped
+          if [ ! -x "$binary" ]; then binary=result/bin/pdh-cut; fi
+          test -x "$binary"
+          file "$binary"
+          links=$(ldd "$binary")
+          printf '%s\n' "$links"
+          if grep -qi 'not found' <<< "$links"; then exit 1; fi
