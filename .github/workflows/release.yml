@@ -132,6 +132,7 @@ jobs:
             --version "$VERSION" \
             --tag "$TAG" \
             --bundles bundles \
+            --require-complete \
             --out bundles/manifest.json
           cat bundles/manifest.json
 

@@ -213,19 +213,21 @@ impl VideoCodec {
                 "h264_mf",
                 "libopenh264",
             ],
-            VideoCodec::H264 if windows => &["h264_mf", "libopenh264"],
+            // Prefer the bundled encoder when CPU encoding is requested.
+            VideoCodec::H264 if windows => &["libopenh264", "h264_mf"],
             VideoCodec::H264 if hardware => &["h264_nvenc", "h264_qsv", "h264_amf", "libopenh264"],
             VideoCodec::H264 => &["libopenh264"],
             VideoCodec::Hevc if macos => &["hevc_videotoolbox"],
-            // Kvazaar last: the CPU's HEVC where no chip and no Media
-            // Foundation encoder takes it, and where a chip that stalled
-            // part way through hands the export on.
+            // Media Foundation can open HEVC and still reject the first
+            // frame. Prefer the bundled software encoder once the GPU
+            // encoders are exhausted, leaving Media Foundation for builds
+            // without Kvazaar.
             VideoCodec::Hevc if windows => &[
                 "hevc_nvenc",
                 "hevc_qsv",
                 "hevc_amf",
-                "hevc_mf",
                 "libkvazaar",
+                "hevc_mf",
             ],
             VideoCodec::Hevc => &["hevc_nvenc", "hevc_qsv", "hevc_amf", "libkvazaar"],
             VideoCodec::Av1 if macos => &["libsvtav1", "libaom-av1"],
@@ -2517,9 +2519,9 @@ mod tests {
         }
     }
 
-    /// A constant-bitrate export opens with each encoder the machine has for
-    /// H.264 and HEVC and comes out near the rate asked for, on a picture
-    /// that costs more than the target, so the encoder has to hold it
+    /// A constant-bitrate export opens for H.264 and HEVC and comes out near
+    /// the rate asked for, on a picture that costs more than the target,
+    /// so the encoder has to hold it
     /// rather than coast under. See `paint_footage` for why that picture.
     #[test]
     fn a_cbr_export_opens_and_holds_its_rate() {
@@ -2541,6 +2543,7 @@ mod tests {
                 rate_mode: RateMode::Cbr,
                 bitrate_kbps: KBPS,
                 hardware: false,
+                software_only: cfg!(any(target_os = "linux", target_os = "windows")),
                 ..EncodeOptions::default()
             };
             // 176 rows, not 180: HEVC on the CPU is Kvazaar, which takes
@@ -2615,6 +2618,7 @@ mod tests {
                 rate_mode: RateMode::Average,
                 bitrate_kbps: KBPS,
                 hardware: false,
+                software_only: cfg!(any(target_os = "linux", target_os = "windows")),
                 ..EncodeOptions::default()
             };
             let rate_of = |noisy: bool| {
@@ -2950,10 +2954,16 @@ mod tests {
         }));
         assert_eq!(asked, ["hevc_mf"]);
 
-        // Windows and Linux end HEVC on Kvazaar and Windows ends H.264 on
-        // OpenH264, with or without hardware: what a stalled chip's export
-        // goes on with.
-        if cfg!(any(target_os = "windows", target_os = "linux")) {
+        if cfg!(target_os = "windows") {
+            for hardware in [false, true] {
+                assert!(
+                    VideoCodec::Hevc
+                        .encoders(hardware)
+                        .ends_with(&["libkvazaar", "hevc_mf"])
+                );
+            }
+            assert_eq!(VideoCodec::H264.encoders(false), ["libopenh264", "h264_mf"]);
+        } else if cfg!(target_os = "linux") {
             for hardware in [false, true] {
                 assert_eq!(
                     VideoCodec::Hevc.encoders(hardware).last(),

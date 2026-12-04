@@ -397,12 +397,26 @@ def main() -> int:
     emit.add_argument("--version", required=True)
     emit.add_argument("--tag", required=True)
     emit.add_argument("--bundles", type=pathlib.Path)
+    emit.add_argument("--require-complete", action="store_true", help="require every desktop installer built by CI")
     emit.add_argument("--out", type=pathlib.Path)
 
     args = parser.parse_args()
     if args.command == "mirror":
         return mirror(args.out, args.only)
     if args.command == "release-manifest":
+        if args.require_complete:
+            if args.bundles is None:
+                emit.error("--require-complete requires --bundles")
+            missing = []
+            for platform, arch, _, template in BUNDLES:
+                # build-app.yml currently leaves Windows on ARM disabled.
+                if (platform, arch) == ("windows", "aarch64"):
+                    continue
+                path = args.bundles / template.format(v=args.version)
+                if not path.is_file() or path.stat().st_size == 0:
+                    missing.append(path.name)
+            if missing:
+                emit.error("missing or empty installers: " + ", ".join(missing))
         manifest = release_manifest(args.version, args.tag, args.bundles)
         text = json.dumps(manifest, indent=2) + "\n"
         if args.out:
