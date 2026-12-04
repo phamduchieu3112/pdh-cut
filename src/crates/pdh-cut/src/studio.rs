@@ -2837,6 +2837,13 @@ pub enum Confirm {
     /// Applying a new address for the server, which restarts it and so
     /// stops the `jobs` scripts and apps have running.
     StopServerJobs { jobs: usize },
+    /// Running a downloaded and SHA-256 verified update installer/package
+    /// after saving open work and closing PDH Cut.
+    InstallUpdate {
+        version: pdh_cut_host::updates::Version,
+        kind: pdh_cut_host::updates::PackageKind,
+        path: std::path::PathBuf,
+    },
 }
 
 /// One clip on the clipboard: the clip as it was when copied, the place

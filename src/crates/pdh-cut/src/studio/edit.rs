@@ -119,6 +119,13 @@ impl Studio {
                     crate::panes::settings::SettingsMsg::ServerApply { stop_jobs: true },
                 ));
             }
+            Some(Confirm::InstallUpdate {
+                version,
+                kind,
+                path,
+            }) => {
+                crate::panes::settings::apply_downloaded_update(version, kind, path);
+            }
             Some(Confirm::QuitWithoutSaving { .. }) => {
                 crate::closing("by Quit without saving");
                 log::warn!(
@@ -186,6 +193,15 @@ impl Studio {
                 .into(),
                 action: t("settings.applyAndStop").into(),
                 ..Default::default()
+            },
+            Confirm::InstallUpdate { version, .. } => crate::ui::ConfirmData {
+                open: true,
+                title: tf("settings.installUpdateTitle", &[version]).into(),
+                message: tf("settings.installUpdateMessage", &[version]).into(),
+                action: t("settings.saveAndInstall").into(),
+                cancel: t("settings.restartLater").into(),
+                calm: true,
+                glyph: crate::ui::Glyph::Import,
             },
         }
     }

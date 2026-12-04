@@ -4420,7 +4420,7 @@ checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
 name = "pdh-cut"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "dirs",
  "image",
@@ -4457,7 +4457,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-api"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "base64 0.22.1",
  "pdh-cut-core",
@@ -4475,7 +4475,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-cli"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "clap",
  "log",
@@ -4493,11 +4493,11 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-core"
-version = "0.2.14"
+version = "0.2.15"
 
 [[package]]
 name = "pdh-cut-corpus"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "base64 0.22.1",
  "log",
@@ -4514,7 +4514,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-doc"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "proptest",
  "proptest-state-machine",
@@ -4526,7 +4526,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-effects"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "naga",
  "pdh-cut-core",
@@ -4538,7 +4538,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-export"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "log",
  "pdh-cut-core",
@@ -4554,7 +4554,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-host"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "cpal",
  "libc",
@@ -4588,7 +4588,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-import"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "pdh-cut-doc",
  "serde_json",
@@ -4597,7 +4597,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-infer"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "log",
  "ort",
@@ -4606,7 +4606,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-log"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "log",
  "windows-sys 0.61.2",
@@ -4614,7 +4614,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-mcp"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "pdh-cut-api",
  "pdh-cut-doc",
@@ -4625,7 +4625,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-media"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "ffmpeg-the-third",
  "libc",
@@ -4639,7 +4639,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-mobile"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "android_logger",
  "jni-sys 0.3.1",
@@ -4664,7 +4664,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-render"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "ash",
  "half",
@@ -4681,14 +4681,14 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-sched"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "log",
 ]
 
 [[package]]
 name = "pdh-cut-server"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "getrandom 0.3.4",
  "pdh-cut-api",
@@ -4699,7 +4699,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-speech"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "log",
  "ort",
@@ -4720,14 +4720,14 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-stretch"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "cc",
 ]
 
 [[package]]
 name = "pdh-cut-text"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "fontdb 0.23.0",
  "memmap2",
@@ -4742,7 +4742,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-vision"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "log",
  "ort",
@@ -4753,7 +4753,7 @@ dependencies = [
 
 [[package]]
 name = "pdh-cut-worker"
-version = "0.2.14"
+version = "0.2.15"
 dependencies = [
  "log",
  "pdh-cut-core",

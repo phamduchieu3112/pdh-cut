@@ -621,6 +621,7 @@ fn attempt(
 /// download nobody can check is a download anyone can substitute
 /// (audit 2026-09-23, #6).
 pub fn verify(file: &Path, expected: &str) -> Result<(), String> {
+    let expected = expected.trim();
     if expected.is_empty() {
         return Err(format!(
             "{} cannot be checked: the model table carries no digest for it",
@@ -628,7 +629,7 @@ pub fn verify(file: &Path, expected: &str) -> Result<(), String> {
         ));
     }
     let actual = sha256(file)?;
-    if actual == expected {
+    if actual.eq_ignore_ascii_case(expected) {
         return Ok(());
     }
     Err(format!(

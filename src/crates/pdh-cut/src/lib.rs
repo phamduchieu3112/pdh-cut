@@ -248,6 +248,12 @@ pub(crate) fn close_window(
     result
 }
 
+/// Clears the closing flag when a planned exit (such as an update launch)
+/// is aborted so the window can stay open cleanly.
+pub(crate) fn cancel_closing() {
+    CLOSING.store(false, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// [`run_with_project`], or [`smoke`] when `smoke` is set.
 /// The frames the caches keep between them once the app has gone quiet:
 /// a few seconds of scrubbing around where the monitor is, at its size.
@@ -2520,6 +2526,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_settings_install_cancel(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::InstallCancel));
     }));
+    app.on_settings_open_release_page(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::OpenReleasePage));
+    }));
     app.on_model_activated(on_window!(|state, id: SharedString| {
         state.handle(Msg::Settings(SettingsMsg::ModelActivated(id.to_string())));
     }));
@@ -3056,6 +3065,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         log::info!("smoke: ok");
         leave(0);
     }
+    let check_updates_on_start = matches!(smoke, Smoke::No);
     // An export run goes on into the loop, where its steps run on a timer
     // held for the loop's life.
     let _smoke_export = match smoke {
@@ -3145,6 +3155,19 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     slint::Timer::single_shot(std::time::Duration::ZERO, || {
         Shell::with(|_, app| platform::apply_ui_scale(app.window()));
     });
+
+    // Check GitHub Releases silently after the window has started so it
+    // never blocks startup or shows a noisy error toast when offline.
+    if check_updates_on_start {
+        slint::Timer::single_shot(std::time::Duration::from_secs(2), || {
+            Shell::with(|shell, app| {
+                let mut studio = shell.studio.borrow_mut();
+                studio.handle(Msg::Settings(SettingsMsg::CheckUpdatesBackground));
+                studio.refresh_art();
+                studio.publish(&app, &shell.models);
+            });
+        });
+    }
 
     let result = app.run();
     drop(reader_sweep);

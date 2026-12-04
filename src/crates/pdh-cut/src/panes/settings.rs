@@ -22,7 +22,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use pdh_cut_core::Halt;
 use pdh_cut_host::models::SourcePreference;
-use pdh_cut_host::updates::{self, Fixed, Installed, Release, Standing, Version};
+use pdh_cut_host::updates::{self, Fixed, Installed, PackageKind, Release, Standing, Version};
 use slint::{ModelRc, SharedString, VecModel};
 
 use crate::close_window;
@@ -34,6 +34,18 @@ use crate::platform;
 use crate::prefs;
 use crate::studio::Studio;
 use crate::ui::{ModelData, SettingsData, ShortcutData};
+
+/// What a finished update download produced before the app exits.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DownloadedUpdate {
+    /// Verified package ready to install once the user confirms saving and closing.
+    ReadyToConfirm {
+        kind: PackageKind,
+        path: std::path::PathBuf,
+    },
+    /// Opened in the desktop's package manager without closing PDH Cut.
+    Opened,
+}
 
 /// Everything that can happen to the settings sheet.
 #[derive(Clone, Debug)]
@@ -125,6 +137,10 @@ pub enum SettingsMsg {
     },
     /// The Version page asks GitHub for the releases.
     CheckUpdates,
+    /// Silent background check shortly after startup; skips error toasts when offline.
+    CheckUpdatesBackground,
+    /// Open the GitHub Releases page in the browser.
+    OpenReleasePage,
     /// The releases, newest first, or why they could not be had.
     UpdatesFetched(Result<Vec<Release>, String>),
     /// A release picked from the Version page's list.
@@ -137,10 +153,10 @@ pub enum SettingsMsg {
         fetched: f32,
         total: f32,
     },
-    /// The switch's worker is done: what it did, or why not.
+    /// The switch's worker is done: verified package awaiting confirmation, or why not.
     InstallFinished {
         version: Version,
-        result: Result<Installed, Halt>,
+        result: Result<DownloadedUpdate, Halt>,
     },
 }
 
@@ -302,6 +318,10 @@ pub struct SettingsPane {
     pub update_status: String,
     /// GitHub has been asked and has not answered yet.
     pub checking: bool,
+    /// Whether the active update check was triggered silently at startup.
+    silent_check: bool,
+    /// Whether the last update check or download failed.
+    pub update_error: bool,
     /// GitHub has answered this run: the page asks once when it is opened,
     /// and again only when the button is pressed.
     checked: bool,
@@ -362,7 +382,7 @@ impl SettingsPane {
                 // is opened in a run, so it has something to say and to list
                 // without a press; the button looks again.
                 if index == VERSION_PAGE && !self.checked {
-                    self.check_updates();
+                    self.check_updates(false);
                 }
             }
             SettingsMsg::ShortcutCapture(id) => self.capturing = Some(id),
@@ -647,27 +667,16 @@ impl SettingsPane {
                 }
                 self.refresh(studio);
             }
-            SettingsMsg::CheckUpdates => self.check_updates(),
+            SettingsMsg::CheckUpdates => self.check_updates(false),
+            SettingsMsg::CheckUpdatesBackground => {
+                if !self.checked && !self.checking {
+                    self.check_updates(true);
+                }
+            }
+            SettingsMsg::OpenReleasePage => self.open_release_page(studio),
             SettingsMsg::UpdatesFetched(result) => {
-                self.checking = false;
-                match result {
-                    Ok(releases) => {
-                        self.checked = true;
-                        let current = Version::current();
-                        self.update_status = match updates::standing(current, &releases) {
-                            Standing::Latest => tf("settings.upToDate", &[&current]),
-                            Standing::Behind(newer) => {
-                                tf("settings.updateAvailable", &[&newer, &current])
-                            }
-                            Standing::Ahead => tf("settings.aheadOfReleases", &[&current]),
-                            Standing::NoReleases => t("settings.noReleasesYet"),
-                        };
-                        // The list starts on its newest release, which is
-                        // the one most people opened the page for.
-                        self.version_choice = 0;
-                        self.releases = releases;
-                    }
-                    Err(error) => self.update_status = tf("settings.couldNotCheck", &[&error]),
+                if let Some((notice, is_error)) = self.apply_updates_fetched(result) {
+                    studio.notify(&notice, is_error);
                 }
             }
             SettingsMsg::VersionChosen(index) => {
@@ -682,87 +691,154 @@ impl SettingsPane {
                 }
             }
             SettingsMsg::InstallFinished { version, result } => {
-                self.install = None;
-                match result {
-                    Ok(Installed::InstallerRunning) => {
-                        log::info!(
-                            "update: the installer for {version} is running · PDH Cut closes for it"
-                        );
-                        studio.notify(&tf("settings.installerOpened", &[&version]), false);
-                        quit_for_switch("for an update", || {});
-                    }
-                    Ok(Installed::Replaced) => {
-                        // The bundle on disk is already the new build; what
-                        // is left is to start it, and that waits on the
-                        // project being saved.
-                        log::info!("update: {version} is in place · PDH Cut starts it");
-                        studio.notify(&tf("settings.versionInstalled", &[&version]), false);
-                        quit_for_switch("for an update", move || {
-                            if let Err(error) = updates::relaunch() {
-                                log::warn!(
-                                    "update: wanted {version} started after this one closes, and could not arrange it: {error}; start it by hand"
-                                );
-                            }
-                        });
-                    }
-                    Ok(Installed::Opened) => {
-                        studio.notify(&tf("settings.packageOpened", &[&version]), false);
-                    }
-                    // A cancel is a choice, not a failure worth a toast.
-                    Err(Halt::Cancelled) => {
-                        log::info!("update: switching to {version} cancelled");
-                    }
-                    Err(Halt::Failed(error)) => {
-                        log::warn!(
-                            "update: installing {version} failed: {error}; this version stays"
-                        );
-                        studio.notify(&tf("settings.couldNotInstall", &[&version, &error]), true);
-                    }
+                let (confirm, notice) = self.apply_install_finished(version, result);
+                if let Some(confirm) = confirm {
+                    studio.confirm = Some(confirm);
                 }
+                if let Some((message, is_error)) = notice {
+                    studio.notify(&message, is_error);
+                }
+            }
+        }
+    }
+
+    fn apply_updates_fetched(
+        &mut self,
+        result: Result<Vec<Release>, String>,
+    ) -> Option<(String, bool)> {
+        self.checking = false;
+        let silent = std::mem::take(&mut self.silent_check);
+        match result {
+            Ok(releases) => {
+                self.update_error = false;
+                self.checked = true;
+                let current = Version::current();
+                let standing = updates::standing(current, &releases);
+                self.update_status = match standing {
+                    Standing::Latest => tf("settings.upToDate", &[&current]),
+                    Standing::Behind(newer) => tf("settings.updateAvailable", &[&newer, &current]),
+                    Standing::Ahead => tf("settings.aheadOfReleases", &[&current]),
+                    Standing::NoReleases => t("settings.noReleasesYet"),
+                };
+                // The list starts on its newest release, which is
+                // the one most people opened the page for.
+                self.version_choice = 0;
+                self.releases = releases;
+                if silent && matches!(standing, Standing::Behind(_)) {
+                    return Some((self.update_status.clone(), false));
+                }
+                None
+            }
+            Err(error) => {
+                self.update_error = true;
+                self.update_status = tf("settings.couldNotCheck", &[&error]);
+                if silent {
+                    log::info!("update: startup check skipped: {error}");
+                    None
+                } else {
+                    Some((self.update_status.clone(), true))
+                }
+            }
+        }
+    }
+
+    fn apply_install_finished(
+        &mut self,
+        version: Version,
+        result: Result<DownloadedUpdate, Halt>,
+    ) -> (Option<crate::studio::Confirm>, Option<(String, bool)>) {
+        self.install = None;
+        match result {
+            Ok(DownloadedUpdate::ReadyToConfirm { kind, path }) => {
+                self.update_error = false;
+                log::info!("update: {version} downloaded and verified · awaiting confirmation");
+                (
+                    Some(crate::studio::Confirm::InstallUpdate {
+                        version,
+                        kind,
+                        path,
+                    }),
+                    None,
+                )
+            }
+            Ok(DownloadedUpdate::Opened) => {
+                self.update_error = false;
+                (
+                    None,
+                    Some((tf("settings.packageOpened", &[&version]), false)),
+                )
+            }
+            // A cancel is a choice, not a failure worth a toast.
+            Err(Halt::Cancelled) => {
+                log::info!("update: switching to {version} cancelled");
+                (None, None)
+            }
+            Err(Halt::Failed(error)) => {
+                self.update_error = true;
+                self.update_status = tf("settings.couldNotInstall", &[&version, &error]);
+                log::warn!("update: installing {version} failed: {error}; this version stays");
+                (None, Some((self.update_status.clone(), true)))
             }
         }
     }
 
     /// Asks GitHub for the releases on a worker; the answer comes back as
     /// [`SettingsMsg::UpdatesFetched`].
-    fn check_updates(&mut self) {
+    fn check_updates(&mut self, silent: bool) {
         if self.checking {
             return;
         }
         self.checking = true;
-        self.update_status = t("settings.checkingForUpdates");
+        self.silent_check = silent;
+        if !silent {
+            self.update_error = false;
+            self.update_status = t("settings.checkingForUpdates");
+        }
         spawn_long(updates::fetch_releases, |studio, _, _, result| {
             studio.handle(Msg::Settings(SettingsMsg::UpdatesFetched(result)));
         });
     }
 
+    /// Opens the chosen release (or latest release) on GitHub in the browser.
+    fn open_release_page(&self, studio: &mut Studio) {
+        let tag = self
+            .releases
+            .get(self.version_choice)
+            .or_else(|| updates::latest_update(Version::current(), &self.releases))
+            .map(|release| release.tag.as_str());
+        let url = updates::release_page_url(tag);
+        if let Err(error) = platform::open_link(&url) {
+            studio.notify(&error, true);
+        }
+    }
+
     /// Fetches the chosen release's package for this machine on a worker,
-    /// checks it against the release's digest, and puts it in place. The
-    /// download reports as [`SettingsMsg::InstallProgress`] and the whole
-    /// ends as [`SettingsMsg::InstallFinished`].
+    /// checks it against the release's digest, and prepares to put it in place.
+    /// When this installation cannot be upgraded in place, opens the release
+    /// page instead.
     fn install_version(&mut self, studio: &mut Studio) {
         if self.install.is_some() {
             return;
         }
         let Some(release) = self.releases.get(self.version_choice).cloned() else {
+            self.open_release_page(studio);
             return;
         };
         let kind = match updates::installed_as() {
             Ok(kind) => kind,
             Err(why) => {
-                studio.notify(&fixed_note(why), true);
+                log::info!("update: {} · opening release page", fixed_note(why));
+                self.open_release_page(studio);
                 return;
             }
         };
         let cancel = Arc::new(AtomicBool::new(false));
         self.install_cancel = Arc::clone(&cancel);
         self.install = Some((0.0, 0.0));
+        self.update_error = false;
         let folder = updates::folder(&studio.host.dirs);
         let version = release.version;
-        log::info!(
-            "update: switching to {version} · its {} package",
-            kind.key()
-        );
+        log::info!("update: downloading {version} · its {} package", kind.key());
         spawn_long(
             move || {
                 let result = updates::fetch_package(&release, kind)
@@ -777,7 +853,19 @@ impl SettingsPane {
                         };
                         updates::download_package(&package, &folder, &cancel, &mut report)
                     })
-                    .and_then(|path| updates::install(&path, kind).map_err(Halt::Failed));
+                    .and_then(|path| match kind {
+                        PackageKind::Deb | PackageKind::Rpm | PackageKind::Pacman => {
+                            updates::install(&path, kind)
+                                .map(|_| DownloadedUpdate::Opened)
+                                .map_err(Halt::Failed)
+                        }
+                        PackageKind::Setup
+                        | PackageKind::Msi
+                        | PackageKind::Dmg
+                        | PackageKind::AppImage => {
+                            Ok(DownloadedUpdate::ReadyToConfirm { kind, path })
+                        }
+                    });
                 (version, result)
             },
             |studio, _, _, (version, result)| {
@@ -1335,8 +1423,74 @@ impl SettingsPane {
                 .map(fixed_note)
                 .unwrap_or_default()
                 .into(),
+            update_available: updates::latest_update(Version::current(), &self.releases).is_some(),
+            latest_version: updates::latest_update(Version::current(), &self.releases)
+                .map(|release| release.version.to_string())
+                .unwrap_or_default()
+                .into(),
+            in_place_supported: updates::installed_as().is_ok(),
+            update_error: self.update_error,
         }
     }
+}
+
+/// Saves and closes the open project, then launches the verified installer or
+/// swaps in the verified replacement bundle. Keeps the app running if saving or
+/// starting the installer fails.
+pub(crate) fn apply_downloaded_update(
+    version: Version,
+    kind: PackageKind,
+    path: std::path::PathBuf,
+) {
+    on_ui(move |studio, app, models| {
+        crate::closing("for an update");
+        studio.save_layout(slint::ComponentHandle::window(app));
+        match studio.close_project() {
+            Ok(()) => match updates::install(&path, kind) {
+                Ok(Installed::InstallerRunning) => {
+                    log::info!(
+                        "update: the installer for {version} is running · PDH Cut closes for it"
+                    );
+                    studio.notify(&tf("settings.installerOpened", &[&version]), false);
+                    slint::ComponentHandle::window(app).hide().ok();
+                    slint::quit_event_loop().ok();
+                }
+                Ok(Installed::Replaced) => {
+                    log::info!("update: {version} is in place · PDH Cut starts it");
+                    studio.notify(&tf("settings.versionInstalled", &[&version]), false);
+                    if let Err(error) = updates::relaunch() {
+                        log::warn!(
+                            "update: wanted {version} started after this one closes, and could not arrange it: {error}; start it by hand"
+                        );
+                    }
+                    slint::ComponentHandle::window(app).hide().ok();
+                    slint::quit_event_loop().ok();
+                }
+                Ok(Installed::Opened) => {
+                    crate::cancel_closing();
+                    studio.notify(&tf("settings.packageOpened", &[&version]), false);
+                    studio.refresh_art();
+                    studio.publish(app, models);
+                }
+                Err(error) => {
+                    crate::cancel_closing();
+                    log::warn!(
+                        "update: starting installer for {version} failed: {error}; this version stays"
+                    );
+                    studio.notify(&tf("settings.couldNotInstall", &[&version, &error]), true);
+                    studio.refresh_art();
+                    studio.publish(app, models);
+                }
+            },
+            Err(error) => {
+                crate::cancel_closing();
+                log::debug!("close: not installing update, project could not be saved: {error}");
+                studio.offer_quit_without_saving(error);
+                studio.refresh_art();
+                studio.publish(app, models);
+            }
+        }
+    });
 }
 
 /// Why the Install button is off, in words.
@@ -1538,6 +1692,80 @@ mod tests {
         let list = [model("a", true), model("b", false), model("c", true)];
         let ids: Vec<&str> = installed(&list).iter().map(|m| m.id.as_str()).collect();
         assert_eq!(ids, ["a", "c"]);
+    }
+
+    #[test]
+    fn update_fetch_and_install_state_transitions() {
+        let _english = crate::i18n::language_lock();
+        let mut pane = SettingsPane {
+            checking: true,
+            silent_check: true,
+            ..Default::default()
+        };
+
+        // Silent startup check when offline records status without raising a toast.
+        assert!(pane.apply_updates_fetched(Err("offline".into())).is_none());
+        assert!(pane.update_error);
+        assert!(pane.update_status.contains("offline"));
+
+        // Silent startup check finding a newer release emits a non-error toast.
+        let current = Version::current();
+        let newer = Version::new(current.major, current.minor, current.patch + 1);
+        pane.checking = true;
+        pane.silent_check = true;
+        let notice = pane.apply_updates_fetched(Ok(vec![
+            Release {
+                version: newer,
+                tag: newer.tag(),
+                published: "2026-12-04".into(),
+            },
+            Release {
+                version: current,
+                tag: current.tag(),
+                published: "2026-12-03".into(),
+            },
+        ]));
+        assert!(!pane.update_error);
+        assert!(matches!(notice, Some((_, false))));
+        assert!(updates::latest_update(current, &pane.releases).is_some());
+
+        // Check with no newer release clears update availability and emits no silent toast.
+        pane.checking = true;
+        pane.silent_check = true;
+        assert!(
+            pane.apply_updates_fetched(Ok(vec![Release {
+                version: current,
+                tag: current.tag(),
+                published: "2026-12-03".into(),
+            }]))
+            .is_none()
+        );
+        assert!(updates::latest_update(current, &pane.releases).is_none());
+
+        // Failed download/checksum keeps app open (confirm == None) and surfaces an error toast.
+        pane.install = Some((1.0, 2.0));
+        let (confirm, err_notice) =
+            pane.apply_install_finished(newer, Err(Halt::Failed("sha256 mismatch".into())));
+        assert!(pane.install.is_none());
+        assert!(confirm.is_none());
+        assert!(pane.update_error);
+        assert!(matches!(err_notice, Some((ref msg, true)) if msg.contains("sha256 mismatch")));
+
+        // Verified download queues a save-and-install confirmation dialog.
+        pane.install = Some((2.0, 2.0));
+        let (confirm, ok_notice) = pane.apply_install_finished(
+            newer,
+            Ok(DownloadedUpdate::ReadyToConfirm {
+                kind: PackageKind::Setup,
+                path: std::path::PathBuf::from(r"D:\Temp\setup.exe"),
+            }),
+        );
+        assert!(!pane.update_error);
+        assert!(ok_notice.is_none());
+        assert!(matches!(
+            confirm,
+            Some(crate::studio::Confirm::InstallUpdate { version, kind: PackageKind::Setup, .. }) if version == newer
+        ));
     }
 }
 

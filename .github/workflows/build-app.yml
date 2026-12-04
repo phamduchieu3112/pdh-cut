@@ -1193,8 +1193,10 @@ jobs:
             choco install innosetup --no-progress -y | Out-Null
           }
           if (-not (Test-Path $iscc)) { throw "Inno Setup is not at $iscc" }
+          $payloadBytes = (Get-ChildItem -Recurse -File "stage\$name" | Measure-Object -Property Length -Sum).Sum
+          if (-not $payloadBytes) { $payloadBytes = 0 }
           & $iscc "/DVersion=$env:VERSION" "/DArch=${{ matrix.inno }}" "/DSuffix=${{ matrix.arch }}" `
-            "/DStage=$PWD\stage\$name" "/DOut=$PWD\stage" assets\windows\pdh-cut.iss
+            "/DStage=$PWD\stage\$name" "/DOut=$PWD\stage" "/DPayloadBytes=$payloadBytes" assets\windows\pdh-cut.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with $LASTEXITCODE" }
           if (-not (Test-Path "stage\$name-setup.exe")) { throw "stage\$name-setup.exe is not there" }
           Sign "stage\$name-setup.exe"

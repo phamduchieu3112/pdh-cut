@@ -142,6 +142,14 @@ export struct SettingsData {
     /// package that can be put in place; and why not, when not
     can-install: bool,
     install-note: string,
+    /// A newer stable release than this build is available on GitHub.
+    update-available: bool,
+    /// The newest stable version string when `update-available` is true.
+    latest-version: string,
+    /// Whether this installation supports verified in-place update/install.
+    in-place-supported: bool,
+    /// Whether the last update check or download failed.
+    update-error: bool,
     /// The Shortcuts page's rows, in the order the page draws them.
     shortcuts: [ShortcutData],
     /// The row listening for its keys: its action id, or "" when none
@@ -470,6 +478,7 @@ component PageTab inherits Rectangle {
     in property <string> label;
     in property <Glyph> glyph;
     in property <bool> current;
+    in property <bool> badge;
 
     callback clicked();
 
@@ -502,6 +511,16 @@ component PageTab inherits Rectangle {
             font-size: Theme.fs;
             vertical-alignment: center;
             overflow: elide;
+        }
+
+        if root.badge: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: Theme.accent;
+            }
         }
     }
 
@@ -717,6 +736,7 @@ export component SettingsDialog inherits Sheet {
     callback version-chosen(index: int);
     callback install-version();
     callback install-cancel();
+    callback open-release-page();
     callback model-activated(id: string);
     callback model-download(id: string);
     callback model-cancel(id: string);
@@ -875,6 +895,7 @@ export component SettingsDialog inherits Sheet {
                             label: entry.label;
                             glyph: entry.glyph;
                             current: root.data.tab == entry.page;
+                            badge: entry.page == 6 && root.data.update-available;
                             clicked => { root.page-changed(entry.page); }
                         }
                     }
@@ -899,6 +920,7 @@ export component SettingsDialog inherits Sheet {
                         label: entry.label;
                         glyph: entry.glyph;
                         current: root.data.tab == entry.page;
+                        badge: entry.page == 6 && root.data.update-available;
                         clicked => { root.page-changed(entry.page); }
                     }
                 }
@@ -1105,6 +1127,34 @@ export component SettingsDialog inherits Sheet {
                     on: root.data.gpu;
                     open: false;
                     switched(on) => { root.gpu-changed(on); }
+                }
+
+                DialogSection {
+                    ruled: false;
+                    title: I18n.t("settings.checkForUpdates");
+                    hint: root.data.update-status != ""
+                        ? root.data.update-status
+                        : I18n.t1("settings.pdhCut", "\{root.data.version}");
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+
+                        Button {
+                            label: root.data.checking
+                                ? I18n.t("settings.checkingForUpdates")
+                                : I18n.t("settings.checkForUpdates");
+                            enabled: !root.data.checking;
+                            clicked => { root.check-updates(); }
+                        }
+
+                        if root.data.update-available: Button {
+                            primary: true;
+                            glyph: Glyph.import;
+                            label: I18n.t1("settings.updateToVersion", "\{root.data.latest-version}");
+                            clicked => { root.page-changed(6); }
+                        }
+                    }
                 }
 
             }
@@ -1675,12 +1725,15 @@ export component SettingsDialog inherits Sheet {
 
                         Text {
                             text: root.data.update-status;
-                            color: Theme.fg-muted;
+                            color: root.data.update-error ? Theme.danger
+                                : root.data.update-available ? Theme.accent
+                                : Theme.fg-muted;
                             font-size: Theme.fs-prose;
                             wrap: word-wrap;
                         }
 
                         HorizontalLayout {
+                            spacing: 8px;
                             alignment: start;
 
                             Button {
@@ -1689,6 +1742,22 @@ export component SettingsDialog inherits Sheet {
                                     : I18n.t("settings.checkForUpdates");
                                 enabled: !root.data.checking;
                                 clicked => { root.check-updates(); }
+                            }
+
+                            if root.data.update-available && root.data.in-place-supported && !root.data.installing: Button {
+                                primary: true;
+                                glyph: Glyph.import;
+                                label: I18n.t1("settings.downloadAndInstall", "\{root.data.latest-version}");
+                                clicked => {
+                                    root.version-chosen(0);
+                                    root.install-version();
+                                }
+                            }
+
+                            if !root.data.in-place-supported || root.data.update-error: Button {
+                                glyph: Glyph.arrow-up-right;
+                                label: I18n.t("settings.openReleasePage");
+                                clicked => { root.open-release-page(); }
                             }
                         }
                     }
@@ -1716,12 +1785,18 @@ export component SettingsDialog inherits Sheet {
                                 changed(index) => { root.version-chosen(index); }
                             }
 
-                            if !root.data.installing: Button {
+                            if !root.data.installing && root.data.in-place-supported: Button {
                                 label: I18n.t("settings.install");
                                 glyph: Glyph.import;
                                 primary: true;
                                 enabled: root.data.can-install;
                                 clicked => { root.install-version(); }
+                            }
+
+                            if !root.data.installing && !root.data.in-place-supported: Button {
+                                label: I18n.t("settings.openReleasePage");
+                                glyph: Glyph.arrow-up-right;
+                                clicked => { root.open-release-page(); }
                             }
 
                             if root.data.installing: Button {

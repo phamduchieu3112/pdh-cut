@@ -173,7 +173,30 @@ fn github_message(value: &serde_json::Value) -> String {
 
 /// Asks GitHub for the releases; see [`releases_from_json`].
 pub fn fetch_releases() -> Result<Vec<Release>, String> {
-    releases_from_json(&get_text(RELEASES_URL)?)
+    fetch_releases_from(RELEASES_URL)
+}
+
+/// Asks `url` for a GitHub Releases JSON list; see [`releases_from_json`].
+pub fn fetch_releases_from(url: &str) -> Result<Vec<Release>, String> {
+    releases_from_json(&get_text(url)?)
+}
+
+/// The GitHub release page for `tag`, or the repository's latest release
+/// page when `tag` is absent or empty.
+pub fn release_page_url(tag: Option<&str>) -> String {
+    match tag.map(str::trim).filter(|tag| !tag.is_empty()) {
+        Some(tag) => format!("https://github.com/{REPO}/releases/tag/{tag}"),
+        None => format!("https://github.com/{REPO}/releases/latest"),
+    }
+}
+
+/// The newest stable release in `releases` strictly greater than `current`,
+/// if one exists.
+pub fn latest_update(current: Version, releases: &[Release]) -> Option<&Release> {
+    releases
+        .iter()
+        .filter(|release| release.version > current)
+        .max_by_key(|release| release.version)
 }
 
 /// Where this build sits among the releases.
@@ -253,11 +276,9 @@ pub fn installed_as() -> Result<PackageKind, Fixed> {
     static KNOWN: OnceLock<Result<PackageKind, Fixed>> = OnceLock::new();
     *KNOWN.get_or_init(|| {
         if cfg!(target_os = "macos") {
-            Ok(PackageKind::Dmg)
+            macos_kind(own_bundle().is_some())
         } else if cfg!(target_os = "windows") {
-            let dir = std::env::current_exe()
-                .ok()
-                .and_then(|exe| exe.parent().map(Path::to_path_buf));
+            let dir = current_install_dir();
             windows_kind(
                 dir.as_deref()
                     .is_some_and(|dir| dir.join("unins000.exe").is_file()),
@@ -275,6 +296,59 @@ pub fn installed_as() -> Result<PackageKind, Fixed> {
             Err(Fixed::Store)
         }
     })
+}
+
+/// A macOS install: only an app bundle can be swapped in place.
+fn macos_kind(in_bundle: bool) -> Result<PackageKind, Fixed> {
+    if in_bundle {
+        Ok(PackageKind::Dmg)
+    } else {
+        Err(Fixed::NotFromPackage)
+    }
+}
+
+/// The folder containing the running executable, if known.
+pub fn current_install_dir() -> Option<PathBuf> {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf))
+}
+
+/// Formats `/DIR=<path>` for Windows Inno Setup when `dir` is a valid non-C
+/// local folder path within the installer length limit.
+pub fn windows_setup_dir_arg(dir: &Path) -> Option<String> {
+    let raw = dir.to_str()?.trim();
+    let cleaned = raw
+        .strip_prefix(r"\\?\")
+        .unwrap_or(raw)
+        .trim_end_matches('\\');
+    if cleaned.starts_with(r"\\") {
+        return None;
+    }
+    let bytes = cleaned.as_bytes();
+    if bytes.len() <= 3
+        || !bytes[0].is_ascii_alphabetic()
+        || bytes[1] != b':'
+        || bytes[2] != b'\\'
+        || bytes[0].eq_ignore_ascii_case(&b'C')
+    {
+        return None;
+    }
+    let rest = &cleaned[3..];
+    if rest.is_empty() || rest.split('\\').any(|segment| segment.is_empty()) {
+        return None;
+    }
+    if cleaned.len() > 180 {
+        return None;
+    }
+    Some(format!("/DIR={cleaned}"))
+}
+
+fn normalize_win_path(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    let trimmed = text.trim();
+    let stripped = trimmed.strip_prefix(r"\\?\").unwrap_or(trimmed);
+    stripped.replace('/', "\\").to_ascii_lowercase()
 }
 
 /// A Windows install, from where the executable is and what sits beside
@@ -295,10 +369,19 @@ fn windows_kind(uninstaller: bool, program_files: bool) -> Result<PackageKind, F
 
 /// Whether `dir` is under one of Windows' Program Files folders.
 fn in_program_files(dir: &Path) -> bool {
+    let dir = normalize_win_path(dir);
     ["ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"]
         .into_iter()
         .filter_map(std::env::var_os)
-        .any(|root| dir.starts_with(root))
+        .any(|root| {
+            let root = normalize_win_path(Path::new(&root));
+            let root = root.trim_end_matches('\\');
+            !root.is_empty()
+                && (dir == root
+                    || dir
+                        .strip_prefix(root)
+                        .is_some_and(|rest| rest.starts_with('\\')))
+        })
 }
 
 /// A Linux install, from what is on the machine: an AppImage says so in
@@ -419,12 +502,22 @@ pub fn manifest_url(tag: &str) -> String {
 
 /// The package of `kind` for this machine in `release`, from its manifest.
 pub fn fetch_package(release: &Release, kind: PackageKind) -> Result<Package, String> {
-    package_from_manifest(
-        &get_text(&manifest_url(&release.tag))?,
+    fetch_package_from(
+        &manifest_url(&release.tag),
         std::env::consts::OS,
         std::env::consts::ARCH,
         kind,
     )
+}
+
+/// The package of `kind` for `os` on `arch` from the manifest at `url`.
+pub fn fetch_package_from(
+    url: &str,
+    os: &str,
+    arch: &str,
+    kind: PackageKind,
+) -> Result<Package, String> {
+    package_from_manifest(&get_text(url)?, os, arch, kind)
 }
 
 /// Where packages are downloaded to.
@@ -480,9 +573,23 @@ pub enum Installed {
 /// Puts `package`, a file of `kind` already checked against its digest, in
 /// this build's place.
 pub fn install(package: &Path, kind: PackageKind) -> Result<Installed, String> {
+    install_in(package, kind, current_install_dir().as_deref())
+}
+
+/// Puts `package`, a file of `kind` already checked against its digest, in
+/// `current_dir`'s place when supported.
+pub fn install_in(
+    package: &Path,
+    kind: PackageKind,
+    current_dir: Option<&Path>,
+) -> Result<Installed, String> {
     match kind {
         PackageKind::Setup => {
-            Command::new(package)
+            let mut command = Command::new(package);
+            if let Some(dir_arg) = current_dir.and_then(windows_setup_dir_arg) {
+                command.arg(dir_arg);
+            }
+            command
                 .spawn()
                 .map_err(|error| format!("could not start {}: {error}", package.display()))?;
             Ok(Installed::InstallerRunning)
@@ -914,5 +1021,256 @@ mod tests {
             folder(&dirs),
             Path::new("/tmp/pdh-cut-updates-test/updates")
         );
+    }
+
+    #[test]
+    fn semver_ordering_and_latest_update_ignore_drafts_and_prereleases() {
+        assert!(Version::new(0, 2, 15) > Version::new(0, 2, 14));
+        assert!(Version::new(0, 10, 0) > Version::new(0, 2, 99));
+        assert!(Version::new(1, 0, 0) > Version::new(0, 99, 99));
+
+        // Even if a tag carries prerelease suffix with prerelease=false, Version::parse rejects it.
+        let json = r#"[
+            {"tag_name": "v0.2.16", "draft": true, "prerelease": false, "published_at": "2026-12-04T00:00:00Z"},
+            {"tag_name": "v0.2.16-beta.1", "draft": false, "prerelease": false, "published_at": "2026-12-04T00:00:00Z"},
+            {"tag_name": "v0.2.15-rc.1", "draft": false, "prerelease": true, "published_at": "2026-12-04T00:00:00Z"},
+            {"tag_name": "v0.2.14", "draft": false, "prerelease": false, "published_at": "2026-12-03T00:00:00Z"},
+            {"tag_name": "v0.2.15", "draft": false, "prerelease": false, "published_at": "2026-12-04T00:00:00Z"}
+        ]"#;
+        let releases = releases_from_json(json).expect("reads");
+        assert_eq!(
+            releases.iter().map(|r| r.version).collect::<Vec<_>>(),
+            vec![Version::new(0, 2, 15), Version::new(0, 2, 14)]
+        );
+        assert_eq!(
+            latest_update(Version::new(0, 2, 14), &releases).map(|r| r.version),
+            Some(Version::new(0, 2, 15))
+        );
+        assert_eq!(latest_update(Version::new(0, 2, 15), &releases), None);
+        assert_eq!(latest_update(Version::new(0, 2, 16), &releases), None);
+        assert_eq!(latest_update(Version::new(0, 2, 14), &[]), None);
+    }
+
+    #[test]
+    fn windows_dir_arg_keeps_valid_non_c_paths_and_rejects_c_or_roots() {
+        assert_eq!(
+            windows_setup_dir_arg(Path::new(r"D:\PDH Cut")),
+            Some("/DIR=D:\\PDH Cut".to_owned())
+        );
+        assert_eq!(
+            windows_setup_dir_arg(Path::new(r"E:\Apps\PDH Cut\")),
+            Some("/DIR=E:\\Apps\\PDH Cut".to_owned())
+        );
+        assert_eq!(
+            windows_setup_dir_arg(Path::new(r"\\?\D:\PDH Cut")),
+            Some("/DIR=D:\\PDH Cut".to_owned())
+        );
+        assert_eq!(windows_setup_dir_arg(Path::new(r"C:\PDH Cut")), None);
+        assert_eq!(
+            windows_setup_dir_arg(Path::new(r"c:\Program Files\PDH Cut")),
+            None
+        );
+        assert_eq!(windows_setup_dir_arg(Path::new(r"D:\")), None);
+        assert_eq!(windows_setup_dir_arg(Path::new("D:")), None);
+        assert_eq!(
+            windows_setup_dir_arg(Path::new(r"\\server\share\PDH Cut")),
+            None
+        );
+        let too_long = format!(r"D:\{}", "a".repeat(180));
+        assert_eq!(windows_setup_dir_arg(Path::new(&too_long)), None);
+    }
+
+    #[test]
+    fn release_page_and_macos_kind_cover_fallback_cases() {
+        assert_eq!(
+            release_page_url(Some("v0.2.15")),
+            "https://github.com/phamduchieu3112/pdh-cut/releases/tag/v0.2.15"
+        );
+        assert_eq!(
+            release_page_url(None),
+            "https://github.com/phamduchieu3112/pdh-cut/releases/latest"
+        );
+        assert_eq!(
+            release_page_url(Some("   ")),
+            "https://github.com/phamduchieu3112/pdh-cut/releases/latest"
+        );
+        assert_eq!(macos_kind(true), Ok(PackageKind::Dmg));
+        assert_eq!(macos_kind(false), Err(Fixed::NotFromPackage));
+
+        let full_manifest = r#"{
+            "schema": 2,
+            "version": "0.2.15",
+            "tag": "v0.2.15",
+            "binaries": {
+                "windows": {
+                    "x86_64": {
+                        "setup": {"file": "PDH-Cut-0.2.15-windows-x86_64-setup.exe", "url": "https://example.test/win-setup.exe", "bytes": 123, "sha256": "ABCD"},
+                        "msi": {"file": "PDH-Cut-0.2.15-windows-x86_64.msi", "url": "https://example.test/win.msi", "bytes": 456, "sha256": "ef01"}
+                    }
+                },
+                "macos": {
+                    "arm64": {"dmg": {"file": "PDH-Cut-0.2.15-macos-arm64.dmg", "url": "https://example.test/mac-arm64.dmg", "bytes": 789, "sha256": "1111"}},
+                    "x86_64": {"dmg": {"file": "PDH-Cut-0.2.15-macos-x86_64.dmg", "url": "https://example.test/mac-x64.dmg", "bytes": 790, "sha256": "2222"}}
+                },
+                "linux": {
+                    "x86_64": {
+                        "appimage": {"file": "PDH-Cut-0.2.15-x86_64.AppImage", "url": "https://example.test/x64.AppImage", "bytes": 10, "sha256": "3333"},
+                        "deb": {"file": "PDH-Cut-0.2.15-linux-x86_64.deb", "url": "https://example.test/x64.deb", "bytes": 11, "sha256": "4444"},
+                        "rpm": {"file": "PDH-Cut-0.2.15-linux-x86_64.rpm", "url": "https://example.test/x64.rpm", "bytes": 12, "sha256": "5555"},
+                        "pacman": {"file": "PDH-Cut-0.2.15-linux-x86_64.pkg.tar.zst", "url": "https://example.test/x64.pkg.tar.zst", "bytes": 13, "sha256": "6666"}
+                    }
+                }
+            }
+        }"#;
+        assert_eq!(
+            package_from_manifest(full_manifest, "windows", "x86_64", PackageKind::Setup)
+                .unwrap()
+                .file,
+            "PDH-Cut-0.2.15-windows-x86_64-setup.exe"
+        );
+        assert_eq!(
+            package_from_manifest(full_manifest, "windows", "x86_64", PackageKind::Msi)
+                .unwrap()
+                .file,
+            "PDH-Cut-0.2.15-windows-x86_64.msi"
+        );
+        assert_eq!(
+            package_from_manifest(full_manifest, "macos", "x86_64", PackageKind::Dmg)
+                .unwrap()
+                .file,
+            "PDH-Cut-0.2.15-macos-x86_64.dmg"
+        );
+        assert_eq!(
+            package_from_manifest(full_manifest, "linux", "x86_64", PackageKind::Pacman)
+                .unwrap()
+                .file,
+            "PDH-Cut-0.2.15-linux-x86_64.pkg.tar.zst"
+        );
+    }
+
+    fn spawn_http_once(
+        body: Vec<u8>,
+        status: &str,
+        content_type: &str,
+    ) -> (String, std::thread::JoinHandle<()>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind loopback");
+        let addr = listener.local_addr().expect("addr");
+        let status = status.to_owned();
+        let content_type = content_type.to_owned();
+        let handle = std::thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let mut req_buf = [0u8; 2048];
+                let _ = stream.read(&mut req_buf);
+                let header = format!(
+                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\nContent-Type: {content_type}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = stream.write_all(header.as_bytes());
+                let _ = stream.write_all(&body);
+                let _ = stream.flush();
+            }
+        });
+        (format!("http://127.0.0.1:{}/item", addr.port()), handle)
+    }
+
+    fn sha256_hex(bytes: &[u8]) -> String {
+        use sha2::{Digest, Sha256};
+        let digest = Sha256::digest(bytes);
+        let mut out = String::with_capacity(64);
+        for byte in digest {
+            use std::fmt::Write;
+            let _ = write!(out, "{byte:02x}");
+        }
+        out
+    }
+
+    #[test]
+    fn loopback_fetch_releases_handles_offline_and_filters_stable() {
+        let unused_port = std::net::TcpListener::bind("127.0.0.1:0")
+            .and_then(|l| l.local_addr())
+            .expect("port")
+            .port();
+        let offline_err = fetch_releases_from(&format!("http://127.0.0.1:{unused_port}/releases"))
+            .expect_err("refused port must fail");
+        assert!(!offline_err.is_empty());
+
+        let (url, server) =
+            spawn_http_once(RELEASES.as_bytes().to_vec(), "200 OK", "application/json");
+        let releases = fetch_releases_from(&url).expect("mock releases");
+        server.join().expect("server thread");
+        assert_eq!(
+            releases.iter().map(|r| r.version).collect::<Vec<_>>(),
+            vec![Version::new(0, 2, 6), Version::new(0, 2, 5)]
+        );
+    }
+
+    #[test]
+    fn loopback_download_verifies_sha256_and_rejects_mismatch_or_network_error() {
+        let payload = b"PDH-Cut-installer-test-payload".to_vec();
+        let good_sha = sha256_hex(&payload).to_uppercase();
+
+        // 1. Matching SHA-256 (case-insensitive) succeeds and cleans .part.
+        let temp_ok = tempfile::tempdir().expect("tempdir");
+        let (url_ok, server_ok) =
+            spawn_http_once(payload.clone(), "200 OK", "application/octet-stream");
+        let pkg_ok = Package {
+            file: "PDH-Cut-0.2.15-windows-x86_64-setup.exe".to_owned(),
+            url: url_ok,
+            bytes: payload.len() as u64,
+            sha256: good_sha,
+        };
+        let cancel = AtomicBool::new(false);
+        let mut ticks = 0usize;
+        let path = download_package(&pkg_ok, temp_ok.path(), &cancel, &mut |_, _| ticks += 1)
+            .expect("valid download succeeds");
+        server_ok.join().expect("server thread");
+        assert!(path.is_file());
+        assert!(ticks > 0);
+        assert!(
+            !temp_ok
+                .path()
+                .join(format!("{}.part", pkg_ok.file))
+                .exists()
+        );
+
+        // 2. Wrong SHA-256 fails, deletes .part, and does not write final installer.
+        let temp_bad = tempfile::tempdir().expect("tempdir");
+        let (url_bad, server_bad) =
+            spawn_http_once(payload.clone(), "200 OK", "application/octet-stream");
+        let pkg_bad = Package {
+            file: "PDH-Cut-0.2.15-windows-x86_64-setup.exe".to_owned(),
+            url: url_bad,
+            bytes: payload.len() as u64,
+            sha256: "0".repeat(64),
+        };
+        let err = download_package(&pkg_bad, temp_bad.path(), &cancel, &mut |_, _| {})
+            .expect_err("wrong checksum must fail");
+        server_bad.join().expect("server thread");
+        assert!(matches!(err, Halt::Failed(ref msg) if msg.contains("sha256")));
+        assert!(!temp_bad.path().join(&pkg_bad.file).exists());
+        assert!(
+            !temp_bad
+                .path()
+                .join(format!("{}.part", pkg_bad.file))
+                .exists()
+        );
+
+        // 3. Unreachable port fails cleanly and leaves no installer file.
+        let unused_port = std::net::TcpListener::bind("127.0.0.1:0")
+            .and_then(|l| l.local_addr())
+            .expect("port")
+            .port();
+        let temp_net = tempfile::tempdir().expect("tempdir");
+        let pkg_net = Package {
+            file: "PDH-Cut-0.2.15-windows-x86_64-setup.exe".to_owned(),
+            url: format!("http://127.0.0.1:{unused_port}/setup.exe"),
+            bytes: 100,
+            sha256: sha256_hex(&payload),
+        };
+        let net_err = download_package(&pkg_net, temp_net.path(), &cancel, &mut |_, _| {})
+            .expect_err("network failure must fail");
+        assert!(matches!(net_err, Halt::Failed(_)));
+        assert!(!temp_net.path().join(&pkg_net.file).exists());
     }
 }
