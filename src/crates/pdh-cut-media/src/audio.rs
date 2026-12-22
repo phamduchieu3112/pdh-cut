@@ -1528,7 +1528,7 @@ struct Feed<'a> {
     path: &'a Path,
     next: Option<ffmpeg::Packet>,
     done: bool,
-    /// When the packet last written stops showing, in seconds.
+    /// Latest presentation end among all packets written, in seconds.
     end: Rational,
 }
 
@@ -1594,11 +1594,7 @@ impl<'a> Feed<'a> {
         let Some(mut packet) = self.next.take() else {
             return Ok(());
         };
-        if let Some(ticks) = packet.pts().or(packet.dts())
-            && let Some(end) = ffi::seconds(ticks + packet.duration(), self.from)
-        {
-            self.end = end;
-        }
+        self.end = presentation_end(self.end, &packet, self.from);
         packet.set_stream(self.stream);
         packet.rescale_ts(self.from, self.to);
         packet.set_position(-1);
@@ -1606,6 +1602,23 @@ impl<'a> Feed<'a> {
             .write_interleaved(out)
             .map_err(|error| ffi::fail("write packet", output, error))
     }
+}
+
+// Packets arrive in decode order. A B-frame after a reference frame
+// can end earlier. Moving the cutoff back there would truncate the other
+// stream even though we have already written the later picture.
+fn presentation_end(
+    previous: Rational,
+    packet: &ffmpeg::Packet,
+    base: ffmpeg::Rational,
+) -> Rational {
+    packet
+        .pts()
+        .or(packet.dts())
+        .and_then(|ticks| ticks.checked_add(packet.duration()))
+        .and_then(|end| ffi::seconds(end, base))
+        .map(|end| previous.max(end))
+        .unwrap_or(previous)
 }
 
 #[cfg(test)]
@@ -1893,6 +1906,20 @@ mod tests {
             counts[stream.index()] += 1;
         }
         counts
+    }
+
+    #[test]
+    fn the_mux_keeps_sound_under_a_reference_frame_sent_before_the_last_b_frames() {
+        let mut end = Rational::ZERO;
+        let mut packet = ffmpeg::Packet::empty();
+        packet.set_duration(1);
+        // At 24 fps the last four packets of a six-second export.
+        for (dts, pts) in [(138, 140), (139, 143), (140, 141), (141, 142)] {
+            packet.set_dts(Some(dts));
+            packet.set_pts(Some(pts));
+            end = presentation_end(end, &packet, ffmpeg::Rational::new(1, 24));
+        }
+        assert_eq!(end, Rational::from_int(6));
     }
 
     /// Issue #112: a 60 fps export froze at three-quarters of its length.
