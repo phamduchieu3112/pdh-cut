@@ -219,8 +219,11 @@ fn main() {
         config.define("GGML_CPU_ALL_VARIANTS", "OFF");
     }
 
-    if cfg!(target_os = "windows") {
+    // The build script runs on the host, which can be Windows even for Android.
+    if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         config.cxxflag("/utf-8");
+    }
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         println!("cargo:rustc-link-lib=advapi32");
     }
 

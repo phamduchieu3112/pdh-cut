@@ -326,7 +326,6 @@ jobs:
       # A phone with 16 KB pages loads none of a library aligned to less,
       # and the build would not say so.
       - name: Every library is aligned for 16 KB pages
-        if: matrix.ship
         run: python3 scripts/ci/check-16k-pages.py "$APK"
 
       - name: Build log to the summary (failure only)
@@ -432,7 +431,9 @@ jobs:
           ram-size: 4096M
           disk-size: 6G
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front none
+          # On API 30 the emulator can advertise only ES 2.0 unless it probes
+          # SwiftShader. The compositor needs ES 3 when Vulkan is unavailable.
+          emulator-options: -no-window -gpu swiftshader_indirect -feature GLESDynamicVersion -no-snapshot -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: |
             scripts/ci/smoke-android.sh --out smoke-android --wait 60 apk/PDH-Cut-*.apk
