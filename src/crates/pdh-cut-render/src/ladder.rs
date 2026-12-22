@@ -228,6 +228,8 @@ mod tests {
     /// device again, frame after frame.
     #[test]
     fn a_lost_device_is_reopened_once_then_stepped_down_to_the_cpu() {
+        #[cfg(windows)]
+        let _warp = crate::gpu::warp_test();
         let plan = red();
         let mut ladder = Ladder::new();
         let mut losses = 0;

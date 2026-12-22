@@ -5201,5 +5201,16 @@ impl WgpuCompositor {
     }
 }
 
+// WARP shares a D3D12 device between independent clients in this
+// process. Keep the device-loss test and the WARP drawing tests apart
+// under libtest, just as nextest does by running separate processes.
+// Concurrency inside an individual test is intentional.
+#[cfg(all(test, windows))]
+pub(crate) fn warp_test() -> std::sync::MutexGuard<'static, ()> {
+    static WARP: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    WARP.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 #[cfg(test)]
 mod tests;
