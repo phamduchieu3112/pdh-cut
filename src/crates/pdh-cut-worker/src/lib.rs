@@ -943,14 +943,16 @@ mod tests {
             for step in 0..request {
                 if step == 2 && !second {
                     match play.as_str() {
-                        "crash" => std::process::abort(),
-                        "driver" => {
-                            // As the crash handler writes a crash in a
-                            // graphics driver, then the crash.
-                            eprintln!(
-                                "FATAL [main] crash: 0xC0000005 EXCEPTION_ACCESS_VIOLATION, reading 0x10, in nvwgf2umx.dll+0x1a2b3c"
-                            );
-                            std::process::abort();
+                        "crash" | "driver" => {
+                            if play == "driver" {
+                                eprintln!(
+                                    "FATAL [main] crash: 0xC0000005 EXCEPTION_ACCESS_VIOLATION, reading 0x10, in nvwgf2umx.dll+0x1a2b3c"
+                                );
+                            }
+                            // Exit without a final protocol line. An actual abort can
+                            // leave the pipes open during Windows crash reporting,
+                            // turning this into a hang in the watchdog's eyes.
+                            std::process::exit(3);
                         }
                         "hang" => std::thread::sleep(Duration::from_secs(600)),
                         "deaf" => {
@@ -999,6 +1001,8 @@ mod tests {
             let mut command = Command::new(&program);
             command
                 .args(["--exact", "tests::stand_in_worker", "--nocapture"])
+                // Only the retry should run on the software adapter.
+                .env_remove("PDH_CUT_GPU")
                 .env(PLAY, play);
             command
         };
@@ -1045,15 +1049,11 @@ mod tests {
 
     /// A crash that says nothing of a driver - an abort, the heap's own
     /// check (#762) - is not tried again on the CPU, where it would crash
-    /// the same way, and the caller is told how the worker died and where
-    /// it had got.
+    /// the same way. Only the progress before the crash is reported.
     #[test]
     fn a_worker_that_crashes_elsewhere_fails_and_is_not_tried_again() {
         let (heard, ended) = played("crash", None);
-        assert!(
-            !heard.iter().any(|line| line.starts_with("retry")),
-            "{heard:?}"
-        );
+        assert_eq!(heard, ["0", "1"]);
         let Some(Err(Halt::Failed(why))) = ended else {
             panic!("not a failure: {ended:?}");
         };
