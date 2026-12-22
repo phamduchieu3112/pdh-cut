@@ -177,6 +177,20 @@ impl Headless {
     /// roots `PDH_CUT_MCP_ROOTS` names (the platform's path-list syntax),
     /// or the user's home.
     pub fn start() -> Result<Headless, String> {
+        // A launcher can give the server an empty Windows profile. DX12
+        // can stall creating its first device when the cache parent under
+        // USERPROFILE is missing, even with LOCALAPPDATA set elsewhere.
+        #[cfg(windows)]
+        if let Some(profile) = std::env::var_os("USERPROFILE").map(PathBuf::from)
+            && profile.is_absolute()
+            && profile.is_dir()
+        {
+            let local = profile.join("AppData/Local");
+            if !local.is_dir() {
+                std::fs::create_dir_all(&local)
+                    .map_err(|err| format!("could not prepare the graphics cache parent: {err}"))?;
+            }
+        }
         Ok(Headless::with_api(Api::new(Arc::new(|_| {}))?))
     }
 

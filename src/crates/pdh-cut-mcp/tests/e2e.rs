@@ -17,12 +17,27 @@ use serde_json::{Value, json};
 /// The server process and its two pipes.
 struct Agent {
     child: Child,
-    input: ChildStdin,
     lines: mpsc::Receiver<Value>,
     next: i64,
 }
 
+// A timeout or assertion unwinds before end(). Never let an abandoned
+// server keep running or keep the test runner's pipes open.
+impl Drop for Agent {
+    fn drop(&mut self) {
+        drop(self.child.stdin.take());
+        if !matches!(self.child.try_wait(), Ok(Some(_))) {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+        }
+    }
+}
+
 impl Agent {
+    fn input(&mut self) -> &mut ChildStdin {
+        self.child.stdin.as_mut().expect("stdin")
+    }
+
     /// The MCP server with a scratch folder for a home, so it reads and
     /// writes nowhere real.
     fn spawn(home: &Path, mode: &str, extra: &[(&str, String)]) -> Agent {
@@ -45,7 +60,6 @@ impl Agent {
             command.env(key, value);
         }
         let mut child = command.spawn().expect("the MCP server starts");
-        let input = child.stdin.take().expect("stdin");
         let output: ChildStdout = child.stdout.take().expect("stdout");
         let (send, lines) = mpsc::channel();
         std::thread::spawn(move || {
@@ -60,15 +74,14 @@ impl Agent {
         });
         Agent {
             child,
-            input,
             lines,
             next: 1,
         }
     }
 
     fn send(&mut self, message: &Value) {
-        writeln!(self.input, "{message}").expect("writes");
-        self.input.flush().expect("flushes");
+        writeln!(self.input(), "{message}").expect("writes");
+        self.input().flush().expect("flushes");
     }
 
     fn line(&self) -> Value {
@@ -110,7 +123,7 @@ impl Agent {
 
     /// Closes the server's input and waits for it to go.
     fn end(mut self) {
-        drop(self.input);
+        drop(self.child.stdin.take());
         for _ in 0..200 {
             if let Ok(Some(status)) = self.child.try_wait() {
                 assert!(status.success(), "{status}");
@@ -118,9 +131,20 @@ impl Agent {
             }
             std::thread::sleep(Duration::from_millis(50));
         }
-        let _ = self.child.kill();
         panic!("the server did not exit when its input closed");
     }
+}
+
+#[cfg(windows)]
+#[test]
+fn headless_prepares_the_local_cache_parent_in_an_empty_profile() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let local = scratch.path().join("AppData/Local");
+    assert!(!local.exists());
+    let mut agent = Agent::spawn(scratch.path(), "headless", &[]);
+    agent.ask("ping", json!({}));
+    agent.end();
+    assert!(local.is_dir());
 }
 
 #[test]
@@ -385,7 +409,7 @@ fn a_modern_client_discovers_and_is_told_which_versions_are_spoken() {
     assert_eq!(missing["error"]["code"], -32601);
     agent.send(&json!("not an object"));
     assert_eq!(agent.line()["error"]["code"], -32600);
-    writeln!(agent.input, "{{ not json").expect("writes");
+    writeln!(agent.input(), "{{ not json").expect("writes");
     assert_eq!(agent.line()["error"]["code"], -32700);
     agent.end();
 }
