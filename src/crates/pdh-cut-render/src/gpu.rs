@@ -5201,15 +5201,49 @@ impl WgpuCompositor {
     }
 }
 
-// WARP shares a D3D12 device between independent clients in this
-// process. Keep the device-loss test and the WARP drawing tests apart
-// under libtest, just as nextest does by running separate processes.
-// Concurrency inside an individual test is intentional.
+// WARP shares a D3D12 device within a process. Even sequential tests
+// in a busy libtest process can crash inside d3d10warp.dll on teardown.
+// Run each WARP test in its own process, as nextest does. All devices
+// and threads belonging to that test still share the same process.
 #[cfg(all(test, windows))]
-pub(crate) fn warp_test() -> std::sync::MutexGuard<'static, ()> {
+pub(crate) fn ran_in_warp_child() -> bool {
+    use std::process::Command;
+
+    // An exact invocation (also used by nextest) runs the body directly.
+    if std::env::args_os().any(|arg| arg == "--exact") {
+        return false;
+    }
+    let thread = std::thread::current();
+    let Some(name) = thread.name().filter(|name| name.contains("::")) else {
+        return false;
+    };
+    // Bound the number of CPU renderers competing for memory.
     static WARP: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    WARP.lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    let _guard = WARP
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let child = Command::new(std::env::current_exe().expect("test executable"))
+        .args([
+            "--exact",
+            name,
+            "--nocapture",
+            "--color",
+            "never",
+            "--format",
+            "pretty",
+        ])
+        .output()
+        .expect("start WARP test");
+    let stdout = String::from_utf8_lossy(&child.stdout);
+    let stderr = String::from_utf8_lossy(&child.stderr);
+    assert!(
+        child.status.success()
+            && stdout.contains("test result: ok. 1 passed; 0 failed; 0 ignored;"),
+        "{name} in WARP child: {}\n{stdout}\n{stderr}",
+        child.status
+    );
+    eprintln!("WARP child passed {name}\n{stderr}");
+    true
 }
 
 #[cfg(test)]

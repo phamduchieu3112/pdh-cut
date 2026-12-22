@@ -2489,7 +2489,9 @@ fn the_fisheye_fills_the_frame() {
 #[test]
 fn the_software_compositor_draws_on_a_software_adapter_or_not_at_all() {
     #[cfg(windows)]
-    let _warp = crate::gpu::warp_test();
+    if crate::gpu::ran_in_warp_child() {
+        return;
+    }
     if let Some(gpu) = WgpuCompositor::software() {
         assert_eq!(gpu.adapter_info().device_type, wgpu::DeviceType::Cpu);
     }
@@ -2939,7 +2941,9 @@ fn a_removed_reason_is_named() {
 #[test]
 fn the_709_frame_survives_hundreds_of_frames_on_the_software_adapter() {
     #[cfg(windows)]
-    let _warp = crate::gpu::warp_test();
+    if crate::gpu::ran_in_warp_child() {
+        return;
+    }
     let Some(mut gpu) = WgpuCompositor::software() else {
         eprintln!("no software adapter here; skipped");
         return;
@@ -3014,7 +3018,9 @@ fn draw_frames(gpu: &mut WgpuCompositor, width: u32, height: u32, frames: u32, w
 #[test]
 fn two_compositors_draw_at_once_on_the_software_adapter() {
     #[cfg(windows)]
-    let _warp = crate::gpu::warp_test();
+    if crate::gpu::ran_in_warp_child() {
+        return;
+    }
     let (Some(mut export), Some(mut monitor)) =
         (WgpuCompositor::software(), WgpuCompositor::software())
     else {
@@ -3033,7 +3039,9 @@ fn two_compositors_draw_at_once_on_the_software_adapter() {
 #[test]
 fn a_device_opened_and_dropped_beside_another_leaves_it_drawing() {
     #[cfg(windows)]
-    let _warp = crate::gpu::warp_test();
+    if crate::gpu::ran_in_warp_child() {
+        return;
+    }
     let Some(mut export) = WgpuCompositor::software() else {
         eprintln!("no software adapter here; skipped");
         return;
@@ -3051,7 +3059,9 @@ fn a_device_opened_and_dropped_beside_another_leaves_it_drawing() {
 #[test]
 fn a_small_picture_drawn_up_survives_on_the_software_adapter() {
     #[cfg(windows)]
-    let _warp = crate::gpu::warp_test();
+    if crate::gpu::ran_in_warp_child() {
+        return;
+    }
     let Some(mut gpu) = WgpuCompositor::software() else {
         eprintln!("no software adapter here; skipped");
         return;
@@ -3076,7 +3086,9 @@ fn a_small_picture_drawn_up_survives_on_the_software_adapter() {
 #[test]
 fn an_exports_planar_frames_survive_on_the_software_adapter() {
     #[cfg(windows)]
-    let _warp = crate::gpu::warp_test();
+    if crate::gpu::ran_in_warp_child() {
+        return;
+    }
     use pdh_cut_core::frame::{Chroma, YuvLayout};
     let Some(mut gpu) = WgpuCompositor::software() else {
         eprintln!("no software adapter here; skipped");
