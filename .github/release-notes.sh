@@ -77,7 +77,7 @@ if [ -n "$changes" ]; then
   echo "$changes"
   echo
 fi
-caveats=()
+caveats=("- **Android** ships for arm64. Launch and video export are tested on Android 11 and 15 emulators using an x86_64 build from the same source. The arm64 APK itself has not been tested on a phone.")
 if [ "${WINDOWS_SIGNED:-true}" = false ]; then
   caveats+=("- **Windows:** this release is not code-signed yet. SmartScreen asks before it runs: **More info** › **Run anyway**. Where Smart App Control is on, Windows refuses unsigned programs; see the [code signing policy](https://github.com/phamduchieu3112/pdh-cut/blob/main/CODE_SIGNING.md).")
 fi
@@ -90,10 +90,11 @@ fi
 cat <<'MD'
 ### Download
 
-Desktop installers and packages for PDH Cut.
+Desktop packages and the Android APK for PDH Cut.
 
 | | Apple silicon | Intel / x86_64 | arm64 |
 |---|---|---|---|
+| Android | | | `android-arm64.apk` |
 | macOS | `macos-arm64.dmg` | `macos-x86_64.dmg` | |
 | Windows | | `windows-x86_64-setup.exe`, `.msi` | |
 | Linux | | `linux-x86_64.deb`, `.rpm`, `x86_64.AppImage`, `.pkg.tar.zst` | `linux-aarch64.deb`, `.rpm`, `aarch64.AppImage`, `.pkg.tar.zst` |

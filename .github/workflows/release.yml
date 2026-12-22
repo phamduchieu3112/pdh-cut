@@ -1,6 +1,6 @@
 name: Release
 
-# A version tag builds the desktop installers for Windows, macOS and Linux.
+# A version tag builds the desktop installers and the Android APK.
 # The draft includes the installers, a manifest, checksums and release notes.
 # The tag must match the workspace version, optionally with a pre-release suffix.
 #
@@ -96,9 +96,21 @@ jobs:
       ref: ${{ needs.check.outputs.tag }}
     secrets: inherit
 
+  mobile:
+    needs: [check, engine]
+    uses: ./.github/workflows/mobile.yml
+    with:
+      ref: ${{ needs.check.outputs.tag }}
+      sign: true
+    secrets:
+      ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
   publish:
     name: Create draft release
-    needs: [check, build]
+    needs: [check, build, mobile]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

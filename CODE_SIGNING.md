@@ -17,7 +17,7 @@ unsigned libraries is still refused.
 - Every released file is built by GitHub Actions from a tagged commit of
   <https://github.com/phamduchieu3112/pdh-cut>, by the workflows in
   [`.github/workflows`](.github/workflows) (`release.yml`, which calls
-  `build-app.yml`). Nothing built on a person's machine is released.
+  `build-app.yml` and `mobile.yml`). Nothing built on a person's machine is released.
 - A release is built only after the tests pass on the tagged commit, and the
   desktop bundles are launched before they are uploaded (see
   [`scripts/ci`](scripts/ci)). On phones the launch check runs on an emulator

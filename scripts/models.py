@@ -49,11 +49,12 @@ TABLES = {
     "kokoro": CRATES / "pdh-cut-speech" / "src" / "kokoro" / "mod.rs",
 }
 
-# The bundles a release publishes, as build-app.yml names
+# The bundles a release publishes, as build-app.yml and mobile.yml name
 # them: platform, architecture, the kind of file, and its name with the
 # version to fill in. Installers and binaries, never an archive of a
 # folder - a person downloads the thing they run.
 BUNDLES = [
+    ("android", "arm64", "apk", "PDH-Cut-{v}-android-arm64.apk"),
     ("macos", "arm64", "dmg", "PDH-Cut-{v}-macos-arm64.dmg"),
     ("macos", "x86_64", "dmg", "PDH-Cut-{v}-macos-x86_64.dmg"),
     ("linux", "x86_64", "deb", "PDH-Cut-{v}-linux-x86_64.deb"),
@@ -397,7 +398,7 @@ def main() -> int:
     emit.add_argument("--version", required=True)
     emit.add_argument("--tag", required=True)
     emit.add_argument("--bundles", type=pathlib.Path)
-    emit.add_argument("--require-complete", action="store_true", help="require every desktop installer built by CI")
+    emit.add_argument("--require-complete", action="store_true", help="require every desktop installer and the Android APK")
     emit.add_argument("--out", type=pathlib.Path)
 
     args = parser.parse_args()
