@@ -2,7 +2,7 @@
   <img src="logo.svg" alt="PDH Cut" width="100" />
   <h1>PDH Cut</h1>
   <p>Trình biên tập video miễn phí cho Windows, macOS, Linux và Android.<br/>Không watermark, không tài khoản, xử lý ngay trên máy bạn.</p>
-  <p><b><a href="https://github.com/phamduchieu3112/pdh-cut/releases/latest">⬇ Tải bản mới nhất</a></b> · <a href="https://phamduchieu.site">Trang web</a></p>
+  <p><b><a href="https://github.com/phamduchieu3112/pdh-cut-releases/releases/latest">⬇ Tải bản mới nhất</a></b> · <a href="https://phamduchieu.site">Trang web</a></p>
 </div>
 
 Đây là kênh phát hành chính thức, chỉ chứa bản cài đặt.
@@ -26,7 +26,7 @@ Bản Windows và macOS chưa ký số nên hệ điều hành có thể cảnh 
 
 ## Báo lỗi
 
-Gửi lỗi hoặc góp ý tại mục [Issues](https://github.com/phamduchieu3112/pdh-cut/issues).
+Gửi lỗi hoặc góp ý tại mục [Issues](https://github.com/phamduchieu3112/pdh-cut-releases/issues).
 
 ## Ghi công
 
