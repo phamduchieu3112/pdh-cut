@@ -31,3 +31,7 @@ Gửi lỗi hoặc góp ý tại mục [Issues](https://github.com/phamduchieu31
 ## Ghi công
 
 PDH Cut dựa trên Concat của Jareer Abdullah. Thành phần bên thứ ba được liệt kê trong [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Giấy phép
+
+PDH Cut được phát hành theo [GNU AGPL-3.0-or-later](LICENSE), cùng giấy phép với Concat.
